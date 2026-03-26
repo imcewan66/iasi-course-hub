@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IASI Course Submissions</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Roboto:wght@400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            heading: ['Montserrat', 'sans-serif'],
+            body: ['Roboto', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              green:      '#76b82a',
+              'green-dk': '#5a9020',
+              navy:       '#07384e',
+              teal:       '#057582',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    *, body { font-family: 'Roboto', sans-serif; }
+    h1,h2,h3,h4,h5,h6,.font-heading { font-family: 'Montserrat', sans-serif; }
+
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* inputs */
+    input, select, textarea {
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: #76b82a;
+      box-shadow: 0 0 0 3px rgba(118,184,42,0.18);
+    }
+
+    /* pill button */
+    .btn-primary {
+      background: #76b82a;
+      color: #fff;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-radius: 9999px;
+      transition: background 0.2s, transform 0.1s;
+    }
+    .btn-primary:hover { background: #5a9020; }
+    .btn-primary:active { transform: scale(0.98); }
+
+    .btn-outline {
+      border: 2px solid #fff;
+      color: #fff;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-radius: 9999px;
+      transition: background 0.2s, color 0.2s;
+    }
+    .btn-outline:hover { background: #fff; color: #76b82a; }
+
+    /* hero */
+    .hero-bg {
+      background: linear-gradient(135deg, #07384e 0%, #0a4f6e 50%, #07384e 100%);
+      position: relative;
+      overflow: hidden;
+    }
+    .hero-bg::before {
+      content: '';
+      position: absolute; inset: 0;
+      background-image: url('https://images.unsplash.com/photo-1551698618-1dfe5d97d256?w=1600&q=80');
+      background-size: cover;
+      background-position: center;
+      opacity: 0.28;
+    }
+    .hero-bg::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(to bottom, transparent 60%, rgba(7,56,78,0.6) 100%);
+    }
+    .hero-content { position: relative; z-index: 1; }
+
+    /* section accent line */
+    .section-heading::after {
+      content: '';
+      display: block;
+      width: 48px; height: 4px;
+      background: #76b82a;
+      margin-top: 10px;
+      border-radius: 2px;
+    }
+
+    /* status badges */
+    .badge-pending  { background: #fef3c7; color: #92400e; }
+    .badge-approved { background: #d1fae5; color: #065f46; }
+
+    /* modal */
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(7,56,78,0.55); z-index: 50; align-items: center; justify-content: center; }
+    .modal-overlay.open { display: flex; }
+
+    /* toast */
+    .toast { animation: slideIn 0.3s ease, fadeOut 0.3s ease 3.5s forwards; }
+    @keyframes slideIn { from { transform: translateX(110%); opacity:0; } to { transform: translateX(0); opacity:1; } }
+    @keyframes fadeOut  { from { opacity:1; } to { opacity:0; pointer-events:none; } }
+
+    /* nav */
+    .nav-link {
+      font-family: 'Montserrat', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: rgba(255,255,255,0.9);
+      transition: color 0.15s;
+    }
+    .nav-link:hover { color: #fff; }
+
+    /* table row hover */
+    #course-table-body tr:hover td { background: #f0fdf4; }
+  </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+
+  <!-- TOAST -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2"></div>
+
+  <!-- ===== HEADER ===== -->
+  <header class="sticky top-0 z-40" style="background:#76b82a;">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between" style="height:70px;">
+
+        <!-- Logo -->
+        <button onclick="showPage('home')" class="flex items-center gap-2 hover:opacity-90 transition-opacity">
+          <img src="logo.png" alt="IASI" style="height:44px;width:auto;object-fit:contain;" />
+          <div class="font-heading text-white leading-tight" style="font-size:11px;font-weight:600;opacity:0.9;letter-spacing:0.1em;text-transform:uppercase;">Course Hub</div>
+        </button>
+
+        <!-- Nav -->
+        <nav class="flex items-center gap-6">
+          <button onclick="showPage('home')" class="nav-link">Submit Course</button>
+          <button onclick="showPage('admin')" class="nav-link">Admin</button>
+          <button onclick="showPage('upload')" class="nav-link">Bulk Upload</button>
+          <button onclick="showPage('home')"
+            class="btn-primary px-5 py-2 text-xs">
+            + New Submission
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- ======================== HOME PAGE ======================== -->
+  <div id="page-home" class="page active">
+
+    <!-- Hero -->
+    <div class="hero-bg">
+      <div class="hero-content max-w-3xl mx-auto text-center text-white px-4 py-20">
+        <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-heading font-bold uppercase tracking-widest mb-5"
+          style="background:rgba(118,184,42,0.25);border:1px solid rgba(118,184,42,0.5);color:#a8dc5e;">
+          Licensed Course Providers
+        </span>
+        <h1 class="font-heading font-extrabold mb-4 leading-tight" style="font-size:clamp(2rem,5vw,3.2rem);">
+          Submit Your Course
+        </h1>
+        <p style="color:rgba(255,255,255,0.75);font-size:1.1rem;max-width:520px;margin:0 auto;">
+          Partner with IASI to bring top-tier snowsports instruction to the world. Register your upcoming sessions below.
+        </p>
+      </div>
+    </div>
+
+    <!-- Form card -->
+    <div class="max-w-3xl mx-auto px-4 pb-16" style="margin-top:-2rem;">
+      <form id="course-form" onsubmit="submitCourse(event)" class="space-y-5">
+
+        <!-- ── Provider Info ── -->
+        <div class="bg-white rounded-2xl shadow-sm overflow-hidden" style="border:1px solid #e5e5e5;">
+          <div class="flex items-center gap-3 px-6 py-4 border-b" style="border-color:#e5e5e5;background:#f8fffe;">
+            <div class="rounded-lg flex items-center justify-center" style="width:34px;height:34px;background:rgba(118,184,42,0.12);">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="#76b82a" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+              </svg>
+            </div>
+            <div>
+              <h2 class="font-heading font-bold text-sm" style="color:#07384e;">Provider Information</h2>
+              <p class="text-xs" style="color:#6c757d;">Your contact and organisation details</p>
+            </div>
+          </div>
+          <div class="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-heading font-bold uppercase tracking-wide mb-1.5" style="color:#07384e;">Full Name <span style="color:#76b82a;">*</span></label>
+              <div class="relative">
+                <span class="absolute inset-y-0 left-3 flex items-center">
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="#76b82a" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                </span>
+                <input type="text" name="fullName" required placeholder="Jane Smith"
+                  class="w-full pl-10 pr-4 py-2.5 rounded-xl text-sm" style="border:1.5px solid #e5e5e5;background:#fafafa;" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-heading font-bold uppercase tracking-wide mb-1.5" style="color:#07384e;">Email Address <span style="color:#76b82a;">*</span></label>
+              <div class="relative">
+                <span class="absolute inset-y-0 left-3 flex items-center">
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="#76b82a" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                </span>
+                <input type="email" name="email" required placeholder="jane@snowschool.com"
+                  class="w-full pl-10 pr-4 py-2.5 rounded-xl text-sm" style="border:1.5px solid #e5e5e5;background:#fafafa;" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-heading font-bold uppercase tracking-wide mb-1.5" style="color:#07384e;">Contact Phone</label>
+              <div class="relative">
+                <span class="absolute inset-y-0 left-3 flex items-center">
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="#76b82a" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
+                </span>
+                <input type="tel" name="phone" placeholder="+353 87 123 4567"
+                  class="w-full pl-10 pr-4 py-2.5 rounded-xl text-sm" style="border:1.5px solid #e5e5e5;background:#fafafa;" />
+              </div>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-heading font-bold uppercase tracking-wide mb-1.5" style="color:#07384e;">Organisation / School <span style="color:#76b82a;">*</span></label>
+              <div class="relative">
+                <span class="absolute inset-y-0 left-3 flex items-center">
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="#76b82a" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+                </span>
+                <input type="text" name="organisation" required placeholder="Alpine Snow School"
+                  class="w-full pl-10 pr-4 py-2.5 rounded-xl text-sm" style="border:1.5px solid #e5e5e5;background:#fafafa;" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Course Details ── -->
+        <div class="bg-white rounded-2xl shadow-sm overflow-hidden" style="border:1px solid #e5e5e5;">
+          <div class="flex items-center gap-3 px-6 py-4 border-b" style="border-color:#e5e5e5;background:#f8fffe;">
+            <div class="rounded-lg flex items-center justify-center" style="width:34px;height:34px;background:rgba(5,117,130,0.1);">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="#057582" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+              </svg>
+            </div>
+            <div>
+              <h2 class="font-heading font-bold text-sm" style="color:#07384e;">Course Details</h2>
+              <p class="text-xs" style="color:#6c757d;">Information about the course being offered</p>
+            </div>
+          </div>
+          <div class="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-heading font-bold uppercase tracking-wide mb-1.5" style="color:#07384e;">Course Title <span style="color:#76b82a;">*</span></label>
+              <div class="relative">
+                <span class="absolute inset-y-0 left-3 flex items-center">
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="#76b82a" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                </span>
+                <input type="text" name="courseTitle" required placeholder="Alpine Level 2 Instructor Course"
+                  class="w-full pl-10 pr-4 py-2.5 rounded-xl text-sm" style="border:1.5px solid #e5e5e5;background:#fafafa;" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-heading font-bold uppercase tracking-wide mb-1.5" style="color:#07384e;">Course Level <span style="color:#76b82a;">*</span></label>
+              <select name="courseLevel" required
+                class="w-full px-3 py-2.5 rounded-xl text-sm" style="border:1.5px solid #e5e5e5;background:#fafafa;color:#333;">
+                <option value="">Select level…</option>
+                <option>Level 1</option>
+                <option>Level 2</option>
+                <option>Level 3</option>
+                <option>Level 4</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-heading font-bold uppercase tracking-wide mb-1.5" style="color:#07384e;">Resort Name <span style="color:#76b82a;">*</span></label>
+              <div class="relative">
+                <span class="absolute inset-y-0 left-3 flex items-center">
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="#76b82a" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                </span>
+                <input type="text" name="resort" required placeholder="Hintertux, Austria"
+                  class="w-full pl-10 pr-4 py-2.5 rounded-xl text-sm" style="border:1.5px solid #e5e5e5;background:#fafafa;" />
+              </div>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-heading font-bold uppercase tracking-wide mb-1.5" style="color:#07384e;">Course Description <span style="color:#76b82a;">*</span></label>
+              <textarea name="description" required rows="3" placeholder="Describe the course content, objectives, and what participants can expect…"
+                class="w-full px-4 py-2.5 rounded-xl text-sm resize-none" style="border:1.5px solid #e5e5e5;background:#fafafa;"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Logistics ── -->
+        <div class="bg-white rounded-2xl shadow-sm overflow-hidden" style="border:1px solid #e5e5e5;">
+          <div class="flex items-center gap-3 px-6 py-4 border-b" style="border-color:#e5e5e5;background:#f8fffe;">
+            <div class="rounded-lg flex items-center justify-center" style="width:34px;height:34px;background:rgba(7,56,78,0.08);">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="#07384e" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+              </svg>
+            </div>
+            <div>
+              <h2 class="font-heading font-bold text-sm" style="color:#07384e;">Logistics &amp; Additional Info</h2>
+              <p class="text-xs" style="color:#6c757d;">Dates, capacity, and pricing</p>
+            </div>
+          </div>
+          <div class="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-heading font-bold uppercase tracking-wide mb-1.5" style="color:#07384e;">Start Date <span style="color:#76b82a;">*</span></label>
+              <input type="date" name="startDate" required
+                class="w-full px-3 py-2.5 rounded-xl text-sm" style="border:1.5px solid #e5e5e5;background:#fafafa;color:#333;" />
+            </div>
+            <div>
+              <label class="block text-xs font-heading font-bold uppercase tracking-wide mb-1.5" style="color:#07384e;">End Date <span style="color:#76b82a;">*</span></label>
+              <input type="date" name="endDate" required
+                class="w-full px-3 py-2.5 rounded-xl text-sm" style="border:1.5px solid #e5e5e5;background:#fafafa;color:#333;" />
+            </div>
+            <div>
+              <label class="block text-xs font-heading font-bold uppercase tracking-wide mb-1.5" style="color:#07384e;">Max Participants</label>
+              <div class="relative">
+                <span class="absolute inset-y-0 left-3 flex items-center">
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="#76b82a" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                </span>
+                <input type="number" name="maxParticipants" min="1" placeholder="20"
+                  class="w-full pl-10 pr-4 py-2.5 rounded-xl text-sm" style="border:1.5px solid #e5e5e5;background:#fafafa;" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-heading font-bold uppercase tracking-wide mb-1.5" style="color:#07384e;">Price (EUR)</label>
+              <div class="relative">
+                <span class="absolute inset-y-0 left-3 flex items-center text-sm font-bold" style="color:#76b82a;">€</span>
+                <input type="number" name="price" min="0" step="0.01" placeholder="0.00"
+                  class="w-full pl-8 pr-4 py-2.5 rounded-xl text-sm" style="border:1.5px solid #e5e5e5;background:#fafafa;" />
+              </div>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-heading font-bold uppercase tracking-wide mb-1.5" style="color:#07384e;">Additional Information</label>
+              <textarea name="additionalInfo" rows="2" placeholder="Any additional details, prerequisites, or notes…"
+                class="w-full px-4 py-2.5 rounded-xl text-sm resize-none" style="border:1.5px solid #e5e5e5;background:#fafafa;"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Submit -->
+        <button type="submit" class="btn-primary w-full py-3.5 px-6 flex items-center justify-center gap-2 text-sm shadow">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+          Submit Course Registration
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================== ADMIN PAGE ======================== -->
+  <div id="page-admin" class="page">
+
+    <!-- Admin hero bar -->
+    <div class="py-8 px-4" style="background:#07384e;">
+      <div class="max-w-7xl mx-auto">
+        <h1 class="font-heading font-extrabold text-white text-2xl section-heading">Course Dashboard</h1>
+        <p class="mt-3 text-sm" style="color:rgba(255,255,255,0.65);">Manage and review LCP course submissions.</p>
+      </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+      <!-- Stats -->
+      <div class="grid grid-cols-3 gap-4 mb-6">
+        <div class="bg-white rounded-xl shadow-sm p-5 border-t-4" style="border-color:#76b82a;border-top-width:4px;border-left:1px solid #e5e5e5;border-right:1px solid #e5e5e5;border-bottom:1px solid #e5e5e5;">
+          <div class="text-xs font-heading font-bold uppercase tracking-widest mb-1" style="color:#6c757d;">Total</div>
+          <div class="text-3xl font-heading font-extrabold" style="color:#07384e;" id="stat-total">0</div>
+        </div>
+        <div class="bg-white rounded-xl shadow-sm p-5 border-t-4" style="border-color:#f59e0b;border-top-width:4px;border-left:1px solid #e5e5e5;border-right:1px solid #e5e5e5;border-bottom:1px solid #e5e5e5;">
+          <div class="text-xs font-heading font-bold uppercase tracking-widest mb-1" style="color:#92400e;">Pending</div>
+          <div class="text-3xl font-heading font-extrabold" style="color:#92400e;" id="stat-pending">0</div>
+        </div>
+        <div class="bg-white rounded-xl shadow-sm p-5 border-t-4" style="border-color:#76b82a;border-top-width:4px;border-left:1px solid #e5e5e5;border-right:1px solid #e5e5e5;border-bottom:1px solid #e5e5e5;">
+          <div class="text-xs font-heading font-bold uppercase tracking-widest mb-1" style="color:#5a9020;">Approved</div>
+          <div class="text-3xl font-heading font-extrabold" style="color:#76b82a;" id="stat-approved">0</div>
+        </div>
+      </div>
+
+      <!-- Search / Filter -->
+      <div class="bg-white rounded-xl shadow-sm mb-4 p-4 flex items-center gap-3" style="border:1px solid #e5e5e5;">
+        <div class="relative flex-1">
+          <span class="absolute inset-y-0 left-3 flex items-center">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="#76b82a" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          </span>
+          <input type="text" id="search-input" oninput="renderTable()" placeholder="Search courses, providers, or resorts…"
+            class="w-full pl-10 pr-4 py-2 rounded-lg text-sm" style="border:1.5px solid #e5e5e5;background:#fafafa;" />
+        </div>
+        <select id="filter-status" onchange="renderTable()"
+          class="px-3 py-2 rounded-lg text-sm font-heading font-bold" style="border:1.5px solid #e5e5e5;background:#fafafa;color:#07384e;letter-spacing:0.03em;">
+          <option value="">All Status</option>
+          <option value="pending">Pending</option>
+          <option value="approved">Approved</option>
+        </select>
+      </div>
+
+      <!-- Table -->
+      <div class="bg-white rounded-xl shadow-sm overflow-hidden" style="border:1px solid #e5e5e5;">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead>
+              <tr style="background:#07384e;">
+                <th class="text-left px-6 py-3 text-xs font-heading font-bold uppercase tracking-widest" style="color:rgba(255,255,255,0.7);">Course Info</th>
+                <th class="text-left px-6 py-3 text-xs font-heading font-bold uppercase tracking-widest" style="color:rgba(255,255,255,0.7);">Provider</th>
+                <th class="text-left px-6 py-3 text-xs font-heading font-bold uppercase tracking-widest" style="color:rgba(255,255,255,0.7);">Dates</th>
+                <th class="text-left px-6 py-3 text-xs font-heading font-bold uppercase tracking-widest" style="color:rgba(255,255,255,0.7);">Status</th>
+                <th class="text-left px-6 py-3 text-xs font-heading font-bold uppercase tracking-widest" style="color:rgba(255,255,255,0.7);">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="course-table-body">
+              <tr><td colspan="5" class="px-6 py-12 text-center text-sm" style="color:#6c757d;">No courses yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div id="table-footer" class="px-6 py-3 text-xs border-t" style="border-color:#e5e5e5;color:#6c757d;"></div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="mt-8 py-8 text-center text-xs" style="background:#07384e;color:rgba(255,255,255,0.5);">
+      <span class="font-heading font-bold" style="color:#76b82a;">IASI</span> &nbsp;·&nbsp; Irish Association of Snowsports Instructors &nbsp;·&nbsp; Course Hub
+    </footer>
+  </div>
+
+  <!-- ======================== BULK UPLOAD PAGE ======================== -->
+  <div id="page-upload" class="page">
+
+    <!-- Hero bar -->
+    <div class="py-8 px-4" style="background:#07384e;">
+      <div class="max-w-4xl mx-auto">
+        <h1 class="font-heading font-extrabold text-white text-2xl section-heading">Bulk Course Upload</h1>
+        <p class="mt-3 text-sm" style="color:rgba(255,255,255,0.65);">Upload multiple course registrations at once using a CSV or Excel spreadsheet.</p>
+      </div>
+    </div>
+
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+
+      <!-- Download Templates -->
+      <div class="bg-white rounded-2xl shadow-sm overflow-hidden" style="border:1px solid #e5e5e5;">
+        <div class="flex items-center gap-3 px-6 py-4 border-b" style="border-color:#e5e5e5;background:#f8fffe;">
+          <div class="rounded-lg flex items-center justify-center" style="width:34px;height:34px;background:rgba(118,184,42,0.12);">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="#76b82a" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          </div>
+          <div>
+            <h2 class="font-heading font-bold text-sm" style="color:#07384e;">Step 1 — Download a Template</h2>
+            <p class="text-xs" style="color:#6c757d;">Start with the correct column headers pre-filled</p>
+          </div>
+        </div>
+        <div class="p-6">
+          <p class="text-sm mb-4" style="color:#555;">Download your preferred template format, fill in your course data, then upload it below. Required fields are marked with <span style="color:#76b82a;font-weight:700;">*</span></p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button onclick="downloadCSVTemplate()" class="flex items-center justify-center gap-2 py-3 px-5 rounded-xl font-heading font-bold text-sm transition-colors" style="background:rgba(118,184,42,0.1);color:#5a9020;border:1.5px solid rgba(118,184,42,0.35);" onmouseover="this.style.background='rgba(118,184,42,0.18)'" onmouseout="this.style.background='rgba(118,184,42,0.1)'">
+              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+              Download CSV Template
+            </button>
+            <button onclick="downloadExcelTemplate()" class="flex items-center justify-center gap-2 py-3 px-5 rounded-xl font-heading font-bold text-sm transition-colors" style="background:rgba(7,56,78,0.07);color:#07384e;border:1.5px solid rgba(7,56,78,0.2);" onmouseover="this.style.background='rgba(7,56,78,0.13)'" onmouseout="this.style.background='rgba(7,56,78,0.07)'">
+              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+              Download Excel Template
+            </button>
+          </div>
+          <div class="mt-4 p-4 rounded-xl text-xs space-y-1.5" style="background:#f8fffe;border:1px solid #e5e5e5;color:#555;">
+            <div class="font-heading font-bold text-xs mb-2" style="color:#07384e;">Column Reference</div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-1">
+              <div><span style="color:#76b82a;font-weight:700;">fullName *</span></div>
+              <div><span style="color:#76b82a;font-weight:700;">email *</span></div>
+              <div><span style="color:#333;">phone</span></div>
+              <div><span style="color:#76b82a;font-weight:700;">organisation *</span></div>
+              <div><span style="color:#76b82a;font-weight:700;">courseTitle *</span></div>
+              <div><span style="color:#76b82a;font-weight:700;">courseLevel *</span> <span style="color:#aaa;">(Level 1–4)</span></div>
+              <div><span style="color:#76b82a;font-weight:700;">resort *</span></div>
+              <div><span style="color:#76b82a;font-weight:700;">description *</span></div>
+              <div><span style="color:#76b82a;font-weight:700;">startDate *</span> <span style="color:#aaa;">(YYYY-MM-DD)</span></div>
+              <div><span style="color:#76b82a;font-weight:700;">endDate *</span> <span style="color:#aaa;">(YYYY-MM-DD)</span></div>
+              <div><span style="color:#333;">maxParticipants</span></div>
+              <div><span style="color:#333;">price</span></div>
+              <div><span style="color:#333;">additionalInfo</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Upload Area -->
+      <div class="bg-white rounded-2xl shadow-sm overflow-hidden" style="border:1px solid #e5e5e5;">
+        <div class="flex items-center gap-3 px-6 py-4 border-b" style="border-color:#e5e5e5;background:#f8fffe;">
+          <div class="rounded-lg flex items-center justify-center" style="width:34px;height:34px;background:rgba(5,117,130,0.1);">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="#057582" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+          </div>
+          <div>
+            <h2 class="font-heading font-bold text-sm" style="color:#07384e;">Step 2 — Upload Your File</h2>
+            <p class="text-xs" style="color:#6c757d;">CSV (.csv) or Excel (.xlsx / .xls) accepted</p>
+          </div>
+        </div>
+        <div class="p-6">
+          <div id="upload-dropzone"
+            class="border-2 border-dashed rounded-xl text-center cursor-pointer transition-all"
+            style="border-color:#d1d5db;padding:40px 20px;"
+            onclick="document.getElementById('upload-file-input').click()"
+            ondragover="event.preventDefault();this.style.borderColor='#76b82a';this.style.background='rgba(118,184,42,0.05)'"
+            ondragleave="this.style.borderColor='#d1d5db';this.style.background=''"
+            ondrop="handleFileDrop(event)">
+            <div class="flex justify-center mb-3">
+              <div class="rounded-full flex items-center justify-center" style="width:52px;height:52px;background:rgba(118,184,42,0.1);">
+                <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="#76b82a" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+              </div>
+            </div>
+            <p class="font-heading font-bold text-sm mb-1" style="color:#07384e;">Drag & drop your file here</p>
+            <p class="text-xs mb-3" style="color:#6c757d;">or click to browse</p>
+            <span class="inline-block px-4 py-1.5 rounded-full text-xs font-heading font-bold" style="background:rgba(118,184,42,0.12);color:#5a9020;">.csv &nbsp;·&nbsp; .xlsx &nbsp;·&nbsp; .xls</span>
+          </div>
+          <input type="file" id="upload-file-input" accept=".csv,.xlsx,.xls" class="hidden" onchange="handleFileSelect(event)" />
+        </div>
+      </div>
+
+      <!-- Preview Table (hidden until file loaded) -->
+      <div id="upload-preview-section" class="hidden">
+        <div class="bg-white rounded-2xl shadow-sm overflow-hidden" style="border:1px solid #e5e5e5;">
+          <div class="flex items-center justify-between px-6 py-4 border-b" style="border-color:#e5e5e5;background:#f8fffe;">
+            <div class="flex items-center gap-3">
+              <div class="rounded-lg flex items-center justify-center" style="width:34px;height:34px;background:rgba(7,56,78,0.08);">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="#07384e" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+              </div>
+              <div>
+                <h2 class="font-heading font-bold text-sm" style="color:#07384e;">Step 3 — Review &amp; Submit</h2>
+                <p class="text-xs" style="color:#6c757d;" id="upload-summary">0 rows parsed</p>
+              </div>
+            </div>
+            <button onclick="clearUpload()" class="text-xs font-heading font-bold px-3 py-1.5 rounded-lg transition-colors" style="color:#6c757d;border:1.5px solid #e5e5e5;" onmouseover="this.style.background='#f3f4f6'" onmouseout="this.style.background=''">Clear</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead>
+                <tr style="background:#f8fffe;border-bottom:1.5px solid #e5e5e5;">
+                  <th class="px-4 py-3 text-left text-xs font-heading font-bold uppercase tracking-widest" style="color:#6c757d;">#</th>
+                  <th class="px-4 py-3 text-left text-xs font-heading font-bold uppercase tracking-widest" style="color:#6c757d;">Course Title</th>
+                  <th class="px-4 py-3 text-left text-xs font-heading font-bold uppercase tracking-widest" style="color:#6c757d;">Provider</th>
+                  <th class="px-4 py-3 text-left text-xs font-heading font-bold uppercase tracking-widest" style="color:#6c757d;">Resort</th>
+                  <th class="px-4 py-3 text-left text-xs font-heading font-bold uppercase tracking-widest" style="color:#6c757d;">Dates</th>
+                  <th class="px-4 py-3 text-left text-xs font-heading font-bold uppercase tracking-widest" style="color:#6c757d;">Status</th>
+                </tr>
+              </thead>
+              <tbody id="upload-preview-body"></tbody>
+            </table>
+          </div>
+          <div class="px-6 py-4 border-t flex items-center justify-between gap-4" style="border-color:#e5e5e5;">
+            <p class="text-xs" style="color:#6c757d;" id="upload-error-summary"></p>
+            <button onclick="submitBulkUpload()" id="upload-submit-btn" class="btn-primary px-6 py-2.5 text-sm flex items-center gap-2 disabled:opacity-40" disabled>
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              Submit All Valid Rows
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <footer class="mt-8 py-8 text-center text-xs" style="background:#07384e;color:rgba(255,255,255,0.5);">
+      <span class="font-heading font-bold" style="color:#76b82a;">IASI</span> &nbsp;·&nbsp; Irish Association of Snowsports Instructors &nbsp;·&nbsp; Course Hub
+    </footer>
+  </div>
+
+  <!-- ======================== DETAIL MODAL ======================== -->
+  <div id="detail-modal" class="modal-overlay" onclick="if(event.target===this)closeModal()">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full mx-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between px-6 py-4 border-b" style="border-color:#e5e5e5;background:#07384e;border-radius:1rem 1rem 0 0;">
+        <h3 class="font-heading font-extrabold text-white" id="modal-title">Course Details</h3>
+        <button onclick="closeModal()" class="text-white/60 hover:text-white transition-colors">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="modal-body" class="p-6 space-y-4"></div>
+      <div class="px-6 py-4 border-t flex gap-3" style="border-color:#e5e5e5;">
+        <button id="modal-approve-btn" onclick="modalApprove()"
+          class="btn-primary flex-1 py-2.5 text-xs">Approve Course</button>
+        <button onclick="closeModal()"
+          class="flex-1 py-2.5 rounded-full text-xs font-heading font-bold uppercase tracking-wide transition-colors" style="background:#f3f4f6;color:#07384e;">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ── DATA ───────────────────────────────────────────────────────────
+    const STORAGE_KEY = 'iasi_courses_v2';
+
+    const SEED = [
+      { id:'s1',  courseTitle:'Alpine Level 1',      courseLevel:'Level 1', resort:'Baqueira',             fullName:'Seán Murphy',       organisation:'IASI',                  email:'sean@iasi.ie',    startDate:'2025-01-10', endDate:'2025-01-17', status:'pending',  description:'Foundation alpine instructor course.' },
+      { id:'s2',  courseTitle:'Snowboard Level 1',   courseLevel:'Level 1', resort:'Baqueira, Spain',      fullName:'Aoife Kelly',       organisation:'IASI',                  email:'aoife@iasi.ie',   startDate:'2025-01-12', endDate:'2025-01-19', status:'pending',  description:'Foundation snowboard instructor course.' },
+      { id:'s3',  courseTitle:'Alpine Level 2',      courseLevel:'Level 2', resort:'Baqueira, Spain',      fullName:'Conor Walsh',       organisation:'Baqueira Snow School',  email:'conor@baq.es',    startDate:'2025-02-01', endDate:'2025-02-08', status:'pending',  description:'Intermediate alpine certification.' },
+      { id:'s4',  courseTitle:'Snowboard Level 2',   courseLevel:'Level 2', resort:'Baqueira, Spain',      fullName:'Niamh Byrne',       organisation:'Baqueira Snow School',  email:'niamh@baq.es',    startDate:'2025-02-05', endDate:'2025-02-12', status:'pending',  description:'Intermediate snowboard certification.' },
+      { id:'s5',  courseTitle:'Prep Level 3',        courseLevel:'Level 3', resort:'Hintertux, Austria',   fullName:"Liam O'Brien",      organisation:'IASI Academy',          email:'liam@iasi.ie',    startDate:'2025-03-01', endDate:'2025-03-10', status:'approved', description:'Preparation course for Level 3 exam.' },
+      { id:'s6',  courseTitle:'Prep Level 2',        courseLevel:'Level 2', resort:'Hintertux, Austria',   fullName:'Siobhán Ryan',      organisation:'IASI Academy',          email:'siobhan@iasi.ie', startDate:'2025-03-05', endDate:'2025-03-12', status:'approved', description:'Preparation course for Level 2 exam.' },
+      { id:'s7',  courseTitle:'Prep Level 3',        courseLevel:'Level 3', resort:'Hintertux, Austria',   fullName:'Declan Fitzpatrick',organisation:'IASI Academy',          email:'declan@iasi.ie',  startDate:'2025-03-15', endDate:'2025-03-22', status:'approved', description:'Advanced alpine preparation.' },
+      { id:'s8',  courseTitle:'IASI Level 2',        courseLevel:'Level 2', resort:'Hintertux, Austria',   fullName:'Orla Doyle',        organisation:'IASI',                  email:'orla@iasi.ie',    startDate:'2025-04-01', endDate:'2025-04-07', status:'approved', description:'Full Level 2 exam and certification.' },
+      { id:'s9',  courseTitle:'IASI Level 3 Tech',   courseLevel:'Level 3', resort:'Hintertux, Austria',   fullName:'Brendan Casey',     organisation:'IASI',                  email:'brendan@iasi.ie', startDate:'2025-04-10', endDate:'2025-04-17', status:'approved', description:'Technical module for Level 3.' },
+      { id:'s10', courseTitle:'IASI Level 3 Teach',  courseLevel:'Level 3', resort:'Hintertux, Austria',   fullName:'Fiona Gallagher',   organisation:'IASI',                  email:'fiona@iasi.ie',   startDate:'2025-04-20', endDate:'2025-04-27', status:'approved', description:'Teaching module for Level 3.' },
+      { id:'s11', courseTitle:'IASI Group CPD',      courseLevel:'Level 2', resort:'The Snow Centre Hemel',fullName:'Patrick Nolan',     organisation:'Snow Centre',           email:'p@snowcentre.ie', startDate:'2025-05-01', endDate:'2025-05-03', status:'approved', description:'CPD for groups.' },
+      { id:'s12', courseTitle:'IASI Group CPD',      courseLevel:'Level 1', resort:'The Snow Centre Hemel',fullName:"Mary O'Connor",     organisation:'Snow Centre',           email:'m@snowcentre.ie', startDate:'2025-05-08', endDate:'2025-05-10', status:'approved', description:'CPD for junior instructors.' },
+      { id:'s13', courseTitle:'Alpine Level 3 Tech', courseLevel:'Level 3', resort:'Baqueira, Spain',      fullName:'Daithi MacCormack', organisation:'IASI',                  email:'daithi@iasi.ie',  startDate:'2025-06-01', endDate:'2025-06-10', status:'pending',  description:'Technical exam for Level 3 alpine.' },
+      { id:'s14', courseTitle:'Alpine Level 3 Teach',courseLevel:'Level 3', resort:'Baqueira, Spain',      fullName:'Aisling Brennan',   organisation:'IASI',                  email:'aisling@iasi.ie', startDate:'2025-06-12', endDate:'2025-06-20', status:'pending',  description:'Teaching exam for Level 3 alpine.' },
+    ];
+
+    function getCourses() {
+      const s = localStorage.getItem(STORAGE_KEY);
+      if (s) return JSON.parse(s);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(SEED));
+      return SEED;
+    }
+    function saveCourses(c) { localStorage.setItem(STORAGE_KEY, JSON.stringify(c)); }
+
+    // ── ROUTING ────────────────────────────────────────────────────────
+    function showPage(name) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.getElementById('page-' + name).classList.add('active');
+      window.scrollTo(0, 0);
+      if (name === 'admin') { updateStats(); renderTable(); }
+    }
+
+    // ── FORM ───────────────────────────────────────────────────────────
+    function submitCourse(e) {
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(e.target));
+      if (data.endDate && data.startDate && data.endDate < data.startDate) {
+        return toast('End date must be after start date.', 'error');
+      }
+      const courses = getCourses();
+      courses.unshift({ id: 'c' + Date.now(), ...data, status: 'pending', submittedAt: new Date().toISOString() });
+      saveCourses(courses);
+      e.target.reset();
+      toast('Course submitted successfully! It will be reviewed shortly.', 'success');
+    }
+
+    // ── ADMIN ──────────────────────────────────────────────────────────
+    let currentModalId = null;
+
+    function updateStats() {
+      const courses = getCourses();
+      document.getElementById('stat-total').textContent = courses.length;
+      document.getElementById('stat-pending').textContent = courses.filter(c => c.status === 'pending').length;
+      document.getElementById('stat-approved').textContent = courses.filter(c => c.status === 'approved').length;
+    }
+
+    function renderTable() {
+      const q = (document.getElementById('search-input').value || '').toLowerCase();
+      const sf = document.getElementById('filter-status').value;
+      let courses = getCourses();
+      if (q) courses = courses.filter(c =>
+        [c.courseTitle, c.fullName, c.organisation, c.resort].some(v => (v||'').toLowerCase().includes(q)));
+      if (sf) courses = courses.filter(c => c.status === sf);
+
+      const tbody = document.getElementById('course-table-body');
+      const footer = document.getElementById('table-footer');
+
+      if (!courses.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="px-6 py-12 text-center text-sm" style="color:#6c757d;">No courses found.</td></tr>';
+        footer.textContent = '';
+        return;
+      }
+
+      tbody.innerHTML = courses.map(c => `
+        <tr class="border-b cursor-pointer transition-colors" style="border-color:#f3f4f6;" onclick="viewCourse('${c.id}')">
+          <td class="px-6 py-4">
+            <div class="font-heading font-bold text-sm" style="color:#07384e;">${esc(c.courseTitle)}</div>
+            <div class="flex items-center gap-2 mt-1">
+              <span class="text-xs" style="color:#6c757d;">${esc(c.resort)}</span>
+              <span class="text-xs font-heading font-bold px-2 py-0.5 rounded-full" style="background:rgba(5,117,130,0.1);color:#057582;">${esc(c.courseLevel)}</span>
+            </div>
+          </td>
+          <td class="px-6 py-4">
+            <div class="text-sm font-medium" style="color:#333;">${esc(c.fullName)}</div>
+            <div class="text-xs" style="color:#6c757d;">${esc(c.organisation)}</div>
+          </td>
+          <td class="px-6 py-4 text-xs whitespace-nowrap" style="color:#6c757d;">
+            <div>${fmtDate(c.startDate)}</div>
+            <div style="color:#aaa;">→ ${fmtDate(c.endDate)}</div>
+          </td>
+          <td class="px-6 py-4">
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-heading font-bold uppercase tracking-wide ${c.status==='approved'?'badge-approved':'badge-pending'}">
+              <span class="w-1.5 h-1.5 rounded-full" style="background:${c.status==='approved'?'#76b82a':'#f59e0b'};"></span>
+              ${c.status==='approved'?'Approved':'Pending'}
+            </span>
+          </td>
+          <td class="px-6 py-4">
+            <div class="flex items-center gap-1" onclick="event.stopPropagation()">
+              <button onclick="viewCourse('${c.id}')" title="View" class="p-1.5 rounded-lg transition-colors hover:bg-gray-100" style="color:#6c757d;">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+              </button>
+              ${c.status==='pending'?`
+              <button onclick="approveCourse('${c.id}')" title="Approve" class="p-1.5 rounded-lg transition-colors" style="color:#76b82a;" onmouseover="this.style.background='rgba(118,184,42,0.1)'" onmouseout="this.style.background=''">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+              </button>`:''}
+              <button onclick="deleteCourse('${c.id}')" title="Delete" class="p-1.5 rounded-lg transition-colors" style="color:#6c757d;" onmouseover="this.style.color='#ef4444';this.style.background='rgba(239,68,68,0.08)'" onmouseout="this.style.color='#6c757d';this.style.background=''">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+              </button>
+            </div>
+          </td>
+        </tr>`).join('');
+
+      footer.textContent = `Showing ${courses.length} course${courses.length!==1?'s':''}`;
+      updateStats();
+    }
+
+    function approveCourse(id) {
+      const c = getCourses(); const i = c.findIndex(x=>x.id===id);
+      if (i!==-1) { c[i].status='approved'; saveCourses(c); renderTable(); toast('Course approved.','success'); }
+    }
+
+    function deleteCourse(id) {
+      if (!confirm('Delete this course submission?')) return;
+      saveCourses(getCourses().filter(c=>c.id!==id)); renderTable(); toast('Deleted.','info');
+    }
+
+    // ── MODAL ──────────────────────────────────────────────────────────
+    function viewCourse(id) {
+      const c = getCourses().find(x=>x.id===id); if (!c) return;
+      currentModalId = id;
+      document.getElementById('modal-title').textContent = c.courseTitle;
+      document.getElementById('modal-approve-btn').style.display = c.status==='approved'?'none':'';
+      document.getElementById('modal-body').innerHTML = `
+        <div class="flex items-center gap-2 flex-wrap mb-1">
+          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-heading font-bold uppercase tracking-wide ${c.status==='approved'?'badge-approved':'badge-pending'}">
+            <span class="w-1.5 h-1.5 rounded-full" style="background:${c.status==='approved'?'#76b82a':'#f59e0b'};"></span>
+            ${c.status==='approved'?'Approved':'Pending'}
+          </span>
+          <span class="text-xs font-heading font-bold px-2 py-0.5 rounded-full" style="background:rgba(5,117,130,0.1);color:#057582;">${esc(c.courseLevel)}</span>
+        </div>
+        <dl class="grid grid-cols-2 gap-x-4 gap-y-3 mt-3">
+          ${mf('Provider',c.fullName)} ${mf('Organisation',c.organisation)}
+          ${mf('Email',c.email)} ${mf('Phone',c.phone||'—')}
+          ${mf('Resort',c.resort)} ${mf('Dates',fmtDate(c.startDate)+' → '+fmtDate(c.endDate))}
+          ${c.maxParticipants?mf('Max Participants',c.maxParticipants):''} ${c.price?mf('Price','€'+c.price):''}
+        </dl>
+        ${c.description?`<div class="mt-4 pt-4 border-t" style="border-color:#e5e5e5;"><div class="text-xs font-heading font-bold uppercase tracking-widest mb-1.5" style="color:#07384e;">Description</div><p class="text-sm" style="color:#333;">${esc(c.description)}</p></div>`:''}
+        ${c.additionalInfo?`<div class="mt-3"><div class="text-xs font-heading font-bold uppercase tracking-widest mb-1.5" style="color:#07384e;">Additional Info</div><p class="text-sm" style="color:#333;">${esc(c.additionalInfo)}</p></div>`:''}
+      `;
+      document.getElementById('detail-modal').classList.add('open');
+    }
+    function mf(label, val) {
+      return `<div><dt class="text-xs font-heading font-bold uppercase tracking-widest mb-0.5" style="color:#6c757d;">${label}</dt><dd class="text-sm" style="color:#333;">${esc(String(val??''))}</dd></div>`;
+    }
+    function modalApprove() { if (currentModalId) { approveCourse(currentModalId); closeModal(); } }
+    function closeModal() { document.getElementById('detail-modal').classList.remove('open'); currentModalId=null; }
+
+    // ── TOAST ──────────────────────────────────────────────────────────
+    function toast(msg, type='info') {
+      const bg = { success:'#76b82a', error:'#ef4444', info:'#07384e' };
+      const el = document.createElement('div');
+      el.className = 'toast flex items-center gap-2 px-4 py-3 rounded-xl text-white text-sm font-medium shadow-xl';
+      el.style.background = bg[type]||bg.info;
+      el.style.fontFamily = 'Montserrat, sans-serif';
+      el.style.fontWeight = '600';
+      el.textContent = msg;
+      document.getElementById('toast-container').appendChild(el);
+      setTimeout(() => el.remove(), 4000);
+    }
+
+    // ── HELPERS ────────────────────────────────────────────────────────
+    function esc(s) { return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+    function fmtDate(d) {
+      if (!d) return '—';
+      const [y,m,day] = d.split('-');
+      return `${parseInt(day)} ${'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[parseInt(m)-1]} ${y}`;
+    }
+
+    document.addEventListener('keydown', e => { if (e.key==='Escape') closeModal(); });
+
+    // ── BULK UPLOAD ────────────────────────────────────────────────────
+
+    const UPLOAD_COLS = ['fullName','email','phone','organisation','courseTitle','courseLevel','resort','description','startDate','endDate','maxParticipants','price','additionalInfo'];
+    const REQUIRED_COLS = ['fullName','email','organisation','courseTitle','courseLevel','resort','description','startDate','endDate'];
+    const VALID_LEVELS = ['Level 1','Level 2','Level 3','Level 4'];
+    let uploadedRows = [];
+
+    function downloadCSVTemplate() {
+      const header = UPLOAD_COLS.join(',');
+      const example = '"Jane Smith","jane@snowschool.com","+353 87 123 4567","Alpine Snow School","Alpine Level 2 Instructor Course","Level 2","Hintertux, Austria","Intermediate alpine certification course.","2026-03-01","2026-03-08","20","450","Prerequisites: Level 1 certified"';
+      const blob = new Blob([header + '\n' + example], { type: 'text/csv' });
+      triggerDownload(blob, 'IASI_Course_Upload_Template.csv');
+    }
+
+    function downloadExcelTemplate() {
+      if (typeof XLSX === 'undefined') { toast('Excel library not loaded yet. Please try again.', 'error'); return; }
+      const ws_data = [
+        UPLOAD_COLS,
+        ['Jane Smith','jane@snowschool.com','+353 87 123 4567','Alpine Snow School','Alpine Level 2 Instructor Course','Level 2','Hintertux, Austria','Intermediate alpine certification course.','2026-03-01','2026-03-08','20','450','Prerequisites: Level 1 certified']
+      ];
+      const ws = XLSX.utils.aoa_to_sheet(ws_data);
+      // Column widths
+      ws['!cols'] = UPLOAD_COLS.map((c,i) => ({ wch: [18,28,18,24,32,12,22,36,14,14,18,10,32][i] || 18 }));
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Courses');
+      XLSX.writeFile(wb, 'IASI_Course_Upload_Template.xlsx');
+    }
+
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function handleFileDrop(e) {
+      e.preventDefault();
+      const dz = document.getElementById('upload-dropzone');
+      dz.style.borderColor = '#d1d5db'; dz.style.background = '';
+      const file = e.dataTransfer.files[0];
+      if (file) processUploadFile(file);
+    }
+
+    function handleFileSelect(e) {
+      const file = e.target.files[0];
+      if (file) processUploadFile(file);
+      e.target.value = '';
+    }
+
+    function processUploadFile(file) {
+      const ext = file.name.split('.').pop().toLowerCase();
+      if (!['csv','xlsx','xls'].includes(ext)) {
+        return toast('Please upload a .csv, .xlsx, or .xls file.', 'error');
+      }
+      const reader = new FileReader();
+      if (ext === 'csv') {
+        reader.onload = e => parseCSV(e.target.result);
+        reader.readAsText(file);
+      } else {
+        reader.onload = e => parseExcel(e.target.result);
+        reader.readAsArrayBuffer(file);
+      }
+    }
+
+    function parseCSV(text) {
+      const lines = text.trim().split(/\r?\n/);
+      if (!lines.length) return toast('File is empty.', 'error');
+      const headers = parseCsvLine(lines[0]);
+      const rows = [];
+      for (let i = 1; i < lines.length; i++) {
+        if (!lines[i].trim()) continue;
+        const vals = parseCsvLine(lines[i]);
+        const row = {};
+        headers.forEach((h, j) => { row[h.trim()] = (vals[j] || '').trim(); });
+        rows.push(row);
+      }
+      renderUploadPreview(rows);
+    }
+
+    function parseCsvLine(line) {
+      const result = []; let cur = ''; let inQ = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') { inQ = !inQ; }
+        else if (ch === ',' && !inQ) { result.push(cur); cur = ''; }
+        else { cur += ch; }
+      }
+      result.push(cur);
+      return result;
+    }
+
+    function parseExcel(buffer) {
+      if (typeof XLSX === 'undefined') { toast('Excel library not loaded. Please refresh and try again.', 'error'); return; }
+      try {
+        const wb = XLSX.read(buffer, { type: 'arraybuffer', cellDates: false });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const data = XLSX.utils.sheet_to_json(ws, { defval: '' });
+        renderUploadPreview(data.map(r => {
+          const row = {};
+          Object.keys(r).forEach(k => { row[k.trim()] = String(r[k] ?? '').trim(); });
+          return row;
+        }));
+      } catch(e) {
+        toast('Could not read Excel file. Please check the format.', 'error');
+      }
+    }
+
+    function validateRow(row, idx) {
+      const errors = [];
+      REQUIRED_COLS.forEach(c => {
+        if (!row[c]) errors.push(`Missing: ${c}`);
+      });
+      if (row.courseLevel && !VALID_LEVELS.includes(row.courseLevel)) {
+        errors.push(`courseLevel must be one of: ${VALID_LEVELS.join(', ')}`);
+      }
+      if (row.startDate && row.endDate && row.endDate < row.startDate) {
+        errors.push('endDate must be after startDate');
+      }
+      if (row.startDate && !/^\d{4}-\d{2}-\d{2}$/.test(row.startDate)) errors.push('startDate must be YYYY-MM-DD');
+      if (row.endDate && !/^\d{4}-\d{2}-\d{2}$/.test(row.endDate)) errors.push('endDate must be YYYY-MM-DD');
+      return errors;
+    }
+
+    function renderUploadPreview(rows) {
+      uploadedRows = rows.map((row, i) => ({ row, errors: validateRow(row, i) }));
+      const validCount = uploadedRows.filter(r => r.errors.length === 0).length;
+      const invalidCount = uploadedRows.length - validCount;
+
+      document.getElementById('upload-preview-section').classList.remove('hidden');
+      document.getElementById('upload-summary').textContent = `${uploadedRows.length} row${uploadedRows.length !== 1 ? 's' : ''} parsed · ${validCount} valid · ${invalidCount} with errors`;
+
+      const errSummary = document.getElementById('upload-error-summary');
+      errSummary.textContent = invalidCount > 0 ? `${invalidCount} row${invalidCount !== 1 ? 's' : ''} with errors will be skipped` : '';
+      errSummary.style.color = invalidCount > 0 ? '#f59e0b' : '#6c757d';
+
+      const btn = document.getElementById('upload-submit-btn');
+      btn.disabled = validCount === 0;
+      btn.textContent = validCount > 0 ? `Submit ${validCount} Valid Row${validCount !== 1 ? 's' : ''}` : 'No Valid Rows';
+
+      const tbody = document.getElementById('upload-preview-body');
+      tbody.innerHTML = uploadedRows.map(({ row, errors }, i) => {
+        const ok = errors.length === 0;
+        const rowBg = ok ? '' : 'background:#fff8f0;';
+        return `<tr style="border-bottom:1px solid #f3f4f6;${rowBg}">
+          <td class="px-4 py-3 text-xs font-heading font-bold" style="color:${ok ? '#07384e' : '#f59e0b'};">${i + 1}</td>
+          <td class="px-4 py-3">
+            <div class="text-sm font-heading font-bold" style="color:#07384e;">${esc(row.courseTitle || '—')}</div>
+            <div class="text-xs" style="color:#6c757d;">${esc(row.courseLevel || '')}</div>
+          </td>
+          <td class="px-4 py-3">
+            <div class="text-sm" style="color:#333;">${esc(row.fullName || '—')}</div>
+            <div class="text-xs" style="color:#6c757d;">${esc(row.organisation || '')}</div>
+          </td>
+          <td class="px-4 py-3 text-sm" style="color:#333;">${esc(row.resort || '—')}</td>
+          <td class="px-4 py-3 text-xs whitespace-nowrap" style="color:#6c757d;">
+            <div>${row.startDate || '—'}</div>
+            <div style="color:#aaa;">→ ${row.endDate || '—'}</div>
+          </td>
+          <td class="px-4 py-3">
+            ${ok
+              ? '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-heading font-bold badge-approved"><span class="w-1.5 h-1.5 rounded-full" style="background:#76b82a;"></span>Valid</span>'
+              : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-heading font-bold" style="background:rgba(245,158,11,0.12);color:#92400e;"><span class="w-1.5 h-1.5 rounded-full" style="background:#f59e0b;"></span>Error</span>
+                 <div class="text-xs mt-1" style="color:#b45309;">${errors.map(esc).join('<br>')}</div>`
+            }
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    function submitBulkUpload() {
+      const valid = uploadedRows.filter(r => r.errors.length === 0).map(r => r.row);
+      if (!valid.length) return toast('No valid rows to submit.', 'error');
+      const courses = getCourses();
+      valid.forEach(row => {
+        courses.unshift({
+          id: 'b' + Date.now() + Math.random().toString(36).slice(2,6),
+          ...row,
+          status: 'pending',
+          submittedAt: new Date().toISOString()
+        });
+      });
+      saveCourses(courses);
+      toast(`${valid.length} course${valid.length !== 1 ? 's' : ''} submitted successfully!`, 'success');
+      clearUpload();
+      setTimeout(() => showPage('admin'), 1200);
+    }
+
+    function clearUpload() {
+      uploadedRows = [];
+      document.getElementById('upload-preview-section').classList.add('hidden');
+      document.getElementById('upload-file-input').value = '';
+    }
+
+  </script>
+</body>
+</html>
