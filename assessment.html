@@ -107,6 +107,28 @@
       color: #991b1b;
     }
 
+    /* Candidate photo uploader */
+    .candidate-photo-btn {
+      width: 56px; height: 56px;
+      border-radius: 50%;
+      border: 2px dashed #76b82a;
+      background: rgba(118,184,42,0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      overflow: hidden;
+      flex-shrink: 0;
+      transition: all 0.2s;
+    }
+    .candidate-photo-btn:hover { background: rgba(118,184,42,0.18); border-color: #5a9020; }
+    .candidate-photo-btn.has-photo { border-style: solid; border-color: #5a9020; background: #fff; }
+    .candidate-photo-btn img {
+      width: 100%; height: 100%;
+      object-fit: cover;
+    }
+    .hidden { display: none !important; }
+
     /* Comment tool buttons (mic + AI) */
     .comment-tool {
       display: inline-flex;
@@ -240,15 +262,19 @@
       <!-- ══════════ MEMBER INFORMATION ══════════ -->
       <div class="bg-white rounded-2xl shadow-sm overflow-hidden mb-6" style="border:1px solid #e5e5e5;">
         <div class="flex items-center gap-3 px-6 py-4 border-b" style="border-color:#e5e5e5;background:#f8fffe;">
-          <div class="rounded-lg flex items-center justify-center" style="width:34px;height:34px;background:rgba(118,184,42,0.12);">
-            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="#76b82a" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+          <label for="candidate-photo-input" id="candidate-photo-label" class="candidate-photo-btn" title="Upload candidate photo">
+            <img id="candidate-photo-preview" alt="" style="display:none;" />
+            <svg id="candidate-photo-placeholder" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="#76b82a" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
             </svg>
-          </div>
-          <div>
+          </label>
+          <input type="file" id="candidate-photo-input" accept="image/*" class="hidden" onchange="handlePhotoUpload(event)" />
+          <div class="flex-1">
             <h2 class="font-heading font-bold text-sm" style="color:#07384e;">Member Information</h2>
-            <p class="text-xs" style="color:#6c757d;">Candidate being assessed</p>
+            <p class="text-xs" style="color:#6c757d;">Candidate being assessed <span class="no-print" style="color:#76b82a;">• Tap the photo icon to upload</span></p>
           </div>
+          <button type="button" id="candidate-photo-clear" onclick="clearPhoto()" class="no-print text-xs font-heading font-bold uppercase tracking-wide hidden" style="color:#c0392b;">Remove</button>
         </div>
         <div class="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
@@ -260,6 +286,16 @@
             <label class="block text-xs font-heading font-bold uppercase tracking-wide mb-1.5" style="color:#07384e;">Membership Number <span style="color:#76b82a;">*</span></label>
             <input type="text" id="member-number" required placeholder="e.g. IASI-12345"
               class="w-full px-4 py-2.5 rounded-xl text-sm" style="border:1.5px solid #e5e5e5;background:#fafafa;" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-heading font-bold uppercase tracking-wide mb-1.5" style="color:#07384e;">Course Level <span style="color:#76b82a;">*</span></label>
+            <select id="course-level" required class="w-full px-4 py-2.5 rounded-xl text-sm" style="border:1.5px solid #e5e5e5;background:#fafafa;color:#333;">
+              <option value="">Select course level...</option>
+              <option value="Level Three Teach">Level Three Teach</option>
+              <option value="Level Three Tech">Level Three Tech</option>
+              <option value="Level Three Reset">Level Three Reset</option>
+              <option value="Level Three Conversion">Level Three Conversion</option>
+            </select>
           </div>
         </div>
       </div>
@@ -394,6 +430,38 @@
       'Equipment Setup',
       'Other',
     ];
+
+    // ══════════════════════════════════════════════
+    // ── Candidate photo upload ──
+    // ══════════════════════════════════════════════
+    let candidatePhotoDataURL = '';
+
+    function handlePhotoUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        candidatePhotoDataURL = ev.target.result;
+        const img = document.getElementById('candidate-photo-preview');
+        img.src = candidatePhotoDataURL;
+        img.style.display = 'block';
+        document.getElementById('candidate-photo-placeholder').style.display = 'none';
+        document.getElementById('candidate-photo-label').classList.add('has-photo');
+        document.getElementById('candidate-photo-clear').classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearPhoto() {
+      candidatePhotoDataURL = '';
+      const img = document.getElementById('candidate-photo-preview');
+      img.src = '';
+      img.style.display = 'none';
+      document.getElementById('candidate-photo-placeholder').style.display = 'block';
+      document.getElementById('candidate-photo-label').classList.remove('has-photo');
+      document.getElementById('candidate-photo-clear').classList.add('hidden');
+      document.getElementById('candidate-photo-input').value = '';
+    }
 
     // ══════════════════════════════════════════════
     // ── Microphone dictation (Web Speech API) ──
@@ -733,6 +801,8 @@
         signatureDataURL:   canvas.toDataURL(),
         memberName:         document.getElementById('member-name').value,
         memberNumber:       document.getElementById('member-number').value,
+        courseLevel:        document.getElementById('course-level').value,
+        candidatePhoto:     candidatePhotoDataURL,
         sections: {},
         skills: [],
       };
@@ -792,6 +862,7 @@
       document.getElementById('assessment-form').reset();
       document.getElementById('assessment-date').valueAsDate = new Date();
       clearSignature();
+      clearPhoto();
       Object.keys(sectionResults).forEach(k => delete sectionResults[k]);
       document.querySelectorAll('.pf-btn').forEach(b => b.classList.remove('pass-active', 'fail-active'));
       renderSummary();
