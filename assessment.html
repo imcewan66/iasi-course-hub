@@ -965,20 +965,47 @@
     }
 
     // ── Save / Generate ──
-    function generateReport(e) {
+    // ── Google Sheets webhook URL ──
+    const SHEETS_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbw_DWFyg8YX8-EekIBLQYKFla2NYr19O4bOHYhSdUcAdAgdocwahuZc4OXKl_D1LxGC/exec';
+
+    async function sendToSheets(data) {
+      if (!SHEETS_WEBHOOK_URL) return { success: false, error: 'Webhook not configured' };
+      try {
+        // text/plain content-type avoids CORS preflight; Apps Script still reads it as JSON.
+        const res = await fetch(SHEETS_WEBHOOK_URL, {
+          method: 'POST',
+          mode:   'cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body:   JSON.stringify(data),
+          redirect: 'follow',
+        });
+        const text = await res.text();
+        try { return JSON.parse(text); } catch { return { success: res.ok, raw: text }; }
+      } catch (err) {
+        return { success: false, error: err.message };
+      }
+    }
+
+    async function generateReport(e) {
       e.preventDefault();
       const data = collectData();
 
-      // Store in localStorage
+      // Store in localStorage (backup)
       const key = `assessment_${data.memberNumber}_${data.assessmentDate}`;
       localStorage.setItem(key, JSON.stringify(data));
-
-      // Also keep a list of all assessments
       const list = JSON.parse(localStorage.getItem('assessment_list') || '[]');
       if (!list.includes(key)) list.push(key);
       localStorage.setItem('assessment_list', JSON.stringify(list));
 
-      showToast('Assessment saved successfully!', 'success');
+      // Send to Google Sheets
+      showToast('Saving assessment...', 'success');
+      const result = await sendToSheets(data);
+      if (result.success) {
+        showToast('Saved to central database!', 'success');
+      } else {
+        showToast('Saved locally, but cloud sync failed: ' + (result.error || 'unknown'), 'error');
+        console.error('Webhook error:', result);
+      }
     }
 
     // ── Download JSON ──
