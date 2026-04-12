@@ -1,17 +1,28 @@
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { View, ActivityIndicator, StyleSheet, Text, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
+import OfflineBanner from './OfflineBanner';
 import { colors, spacing } from '../theme/colors';
 
-export default function WebScreen({ url, title }) {
+export default function WebScreen({ url, title, initialPath }) {
   const webRef = useRef(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [canGoBack, setCanGoBack] = useState(false);
 
+  // Deep links can pass an initialPath to override the base url on mount.
+  const targetUrl = initialPath ? url.replace(/\/$/, '') + initialPath : url;
+
+  useEffect(() => {
+    if (initialPath && webRef.current) {
+      webRef.current.injectJavaScript(`window.location.href = ${JSON.stringify(targetUrl)}; true;`);
+    }
+  }, [initialPath]);
+
   return (
     <SafeAreaView style={styles.flex} edges={['top', 'left', 'right']}>
+      <OfflineBanner />
       <View style={styles.topBar}>
         <Text style={styles.title}>{title}</Text>
         <View style={styles.navBtns}>
@@ -42,7 +53,7 @@ export default function WebScreen({ url, title }) {
       ) : (
         <WebView
           ref={webRef}
-          source={{ uri: url }}
+          source={{ uri: targetUrl }}
           onLoadStart={() => setLoading(true)}
           onLoadEnd={() => setLoading(false)}
           onError={(e) => setError(e.nativeEvent.description || 'Network error')}
@@ -51,6 +62,8 @@ export default function WebScreen({ url, title }) {
           thirdPartyCookiesEnabled
           javaScriptEnabled
           domStorageEnabled
+          pullToRefreshEnabled
+          allowsBackForwardNavigationGestures
           startInLoadingState={false}
           style={styles.flex}
         />

@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
 import Header from '../components/Header';
+import OfflineBanner from '../components/OfflineBanner';
 import { colors, radius, spacing } from '../theme/colors';
 
 const tiles = [
@@ -28,6 +29,7 @@ export default function HomeScreen({ navigation }) {
   return (
     <View style={styles.flex}>
       <Header title="Welcome" subtitle="Your ski journey, in your pocket." />
+      <OfflineBanner />
       <ScrollView contentContainerStyle={styles.content}>
         {tiles.map((t) => (
           <Pressable

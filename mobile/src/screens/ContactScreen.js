@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import Header from '../components/Header';
+import OfflineBanner from '../components/OfflineBanner';
 import PrimaryButton from '../components/PrimaryButton';
 import { colors, radius, spacing } from '../theme/colors';
 import { config } from '../config';
@@ -55,6 +56,7 @@ export default function ContactScreen() {
   return (
     <View style={styles.flex}>
       <Header title="Contact Us" subtitle="We usually reply within one business day." />
+      <OfflineBanner />
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}

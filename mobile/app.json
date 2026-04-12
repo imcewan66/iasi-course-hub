@@ -17,6 +17,10 @@
       "supportsTablet": true,
       "bundleIdentifier": "ski.infini.app",
       "buildNumber": "1",
+      "associatedDomains": [
+        "applinks:www.infini.ski",
+        "applinks:infini.ski"
+      ],
       "infoPlist": {
         "NSAppTransportSecurity": { "NSAllowsArbitraryLoads": false }
       }
@@ -27,7 +31,18 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#07384e"
-      }
+      },
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            { "scheme": "https", "host": "www.infini.ski" },
+            { "scheme": "https", "host": "infini.ski" }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"

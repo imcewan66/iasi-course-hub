@@ -10,6 +10,7 @@ import MembersScreen from './src/screens/MembersScreen';
 import BookScreen from './src/screens/BookScreen';
 import ContactScreen from './src/screens/ContactScreen';
 
+import { linking } from './src/linking';
 import { colors } from './src/theme/colors';
 
 const Tab = createBottomTabNavigator();
@@ -21,7 +22,7 @@ const icon = (emoji) => ({ focused }) => (
 export default function App() {
   return (
     <SafeAreaProvider>
-      <NavigationContainer>
+      <NavigationContainer linking={linking}>
         <StatusBar style="light" />
         <Tab.Navigator
           screenOptions={{
