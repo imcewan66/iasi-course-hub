@@ -164,6 +164,33 @@
       0%, 100% { box-shadow: 0 0 0 0 rgba(248,113,113,0.6); }
       50%      { box-shadow: 0 0 0 6px rgba(248,113,113,0); }
     }
+    .video-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      background: #e0e7ff;
+      color: #3730a3;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      max-width: 220px;
+    }
+    .video-chip .name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 140px;
+    }
+    .video-chip button {
+      background: transparent;
+      color: #3730a3;
+      border: none;
+      font-size: 14px;
+      cursor: pointer;
+      line-height: 1;
+    }
     /* Section summary dots */
     .summary-item {
       display: flex;
@@ -849,6 +876,58 @@
     }
 
     // ══════════════════════════════════════════════
+    // ══════════════════════════════════════════════
+    // ── Video uploads (per section + skills) ──
+    // ══════════════════════════════════════════════
+    const sectionVideos = {}; // key -> { name, type, dataURL }
+    const MAX_VIDEO_MB = 40;
+
+    function handleVideoUpload(key, input) {
+      const file = input.files[0];
+      if (!file) return;
+      const sizeMB = file.size / (1024 * 1024);
+      if (sizeMB > MAX_VIDEO_MB) {
+        showToast(`Video too large (${sizeMB.toFixed(1)}MB). Max ${MAX_VIDEO_MB}MB.`, 'error');
+        input.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        sectionVideos[key] = {
+          name:    file.name,
+          type:    file.type || 'video/mp4',
+          dataURL: ev.target.result,
+          sizeMB:  sizeMB.toFixed(1),
+        };
+        renderVideoChip(key);
+        showToast(`Attached ${file.name} (${sizeMB.toFixed(1)}MB)`, 'success');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function renderVideoChip(key) {
+      const chip = document.getElementById('video-chip-' + key);
+      if (!chip) return;
+      const v = sectionVideos[key];
+      if (!v) {
+        chip.classList.add('hidden');
+        chip.innerHTML = '';
+        return;
+      }
+      chip.classList.remove('hidden');
+      chip.innerHTML = `
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+        </svg>
+        <span class="name" title="${v.name}">${v.name}</span>
+        <button type="button" onclick="removeVideo('${key}')" title="Remove">&times;</button>`;
+    }
+
+    function removeVideo(key) {
+      delete sectionVideos[key];
+      renderVideoChip(key);
+    }
+
     // ── Candidate photo upload ──
     // ══════════════════════════════════════════════
     let candidatePhotoDataURL = '';
@@ -975,8 +1054,9 @@
 
     // ── Mic + AI buttons reusable block ──
     function commentToolsHTML(textareaId, sectionLabel) {
+      const videoKey = textareaId.replace('comment-', '');
       return `
-        <div class="flex items-center gap-2 no-print">
+        <div class="flex items-center gap-2 no-print flex-wrap">
           <button type="button" class="comment-tool mic-btn" title="Dictate"
             onclick="toggleMic('${textareaId}', this)">
             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -984,6 +1064,14 @@
             </svg>
             <span>Dictate</span>
           </button>
+          <label class="comment-tool video-btn" title="Add video clip">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+            </svg>
+            <span>Add Video</span>
+            <input type="file" accept="video/*" class="hidden" onchange="handleVideoUpload('${videoKey}', this)" />
+          </label>
+          <span id="video-chip-${videoKey}" class="video-chip hidden"></span>
         </div>`;
     }
 
@@ -1137,6 +1225,7 @@
           label:   s.label,
           result:  sectionResults[s.id] || '',
           comment: document.getElementById(`comment-${s.id}`).value,
+          video:   sectionVideos[s.id] || null,
         };
       });
 
@@ -1145,6 +1234,7 @@
           name:    document.getElementById(`skill-${i}-name`).value,
           result:  sectionResults[`skill-${i}`] || '',
           comment: document.getElementById(`comment-skill-${i}`).value,
+          video:   sectionVideos[`skill-${i}`] || null,
         });
       }
 
@@ -1372,6 +1462,7 @@
       clearSignature();
       clearPhoto();
       Object.keys(sectionResults).forEach(k => delete sectionResults[k]);
+      Object.keys(sectionVideos).forEach(k => { delete sectionVideos[k]; renderVideoChip(k); });
       document.querySelectorAll('.pf-btn').forEach(b => b.classList.remove('pass-active', 'fail-active', 'resit-active'));
       renderSummary();
       showToast('Form cleared', 'success');
