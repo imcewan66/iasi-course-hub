@@ -107,50 +107,48 @@
       color: #991b1b;
     }
 
-    /* RAG traffic lights */
-    .rag-light {
-      position: relative;
-      width: 56px; height: 56px;
+    /* Section summary dots */
+    .summary-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 4px;
+    }
+    .summary-dot {
+      width: 36px; height: 36px;
       border-radius: 50%;
-      border: 3px solid #d4d4d4;
+      border: 2px solid #d4d4d4;
       background: #e5e5e5;
-      cursor: pointer;
-      transition: all 0.25s ease;
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: inset 0 2px 4px rgba(0,0,0,0.15);
+      transition: all 0.25s ease;
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.12);
     }
-    .rag-light:hover { transform: scale(1.05); }
-    .rag-light .rag-label {
-      position: absolute;
-      bottom: -22px;
-      left: 50%;
-      transform: translateX(-50%);
+    .summary-dot svg { width: 18px; height: 18px; stroke: #bbb; }
+    .summary-dot.pass {
+      background: radial-gradient(circle at 30% 30%, #8ad84a, #5a9020);
+      border-color: #5a9020;
+      box-shadow: 0 0 10px rgba(118,184,42,0.55), inset 0 2px 4px rgba(255,255,255,0.3);
+    }
+    .summary-dot.pass svg { stroke: #fff; }
+    .summary-dot.fail {
+      background: radial-gradient(circle at 30% 30%, #ff6b6b, #c0392b);
+      border-color: #c0392b;
+      box-shadow: 0 0 10px rgba(231,76,60,0.55), inset 0 2px 4px rgba(255,255,255,0.3);
+    }
+    .summary-dot.fail svg { stroke: #fff; }
+    .summary-label {
       font-family: 'Montserrat', sans-serif;
       font-size: 10px;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: #6c757d;
+      letter-spacing: 0.04em;
+      color: #07384e;
+      text-align: center;
+      line-height: 1.2;
     }
-    /* active states */
-    .rag-light.rag-red.active {
-      background: radial-gradient(circle at 30% 30%, #ff6b6b, #c0392b);
-      border-color: #c0392b;
-      box-shadow: 0 0 16px rgba(231,76,60,0.7), inset 0 2px 6px rgba(255,255,255,0.3);
-    }
-    .rag-light.rag-amber.active {
-      background: radial-gradient(circle at 30% 30%, #ffc04c, #e67e22);
-      border-color: #e67e22;
-      box-shadow: 0 0 16px rgba(243,156,18,0.7), inset 0 2px 6px rgba(255,255,255,0.3);
-    }
-    .rag-light.rag-green.active {
-      background: radial-gradient(circle at 30% 30%, #8ad84a, #5a9020);
-      border-color: #5a9020;
-      box-shadow: 0 0 16px rgba(118,184,42,0.7), inset 0 2px 6px rgba(255,255,255,0.3);
-    }
-    .rag-light.active .rag-label { color: #07384e; font-weight: 800; }
 
     /* Signature canvas */
     #sig-canvas {
@@ -267,18 +265,9 @@
         </div>
         <div class="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div class="sm:col-span-2">
-            <label class="block text-xs font-heading font-bold uppercase tracking-wide mb-2" style="color:#07384e;">RAG Score <span style="color:#76b82a;">*</span></label>
-            <div class="rag-group flex items-center gap-4 p-4 rounded-xl" style="border:1.5px solid #e5e5e5;background:#fafafa;">
-              <button type="button" class="rag-light rag-red"   data-value="Red"   onclick="setRAG(this)" aria-label="Red">
-                <span class="rag-label">Red</span>
-              </button>
-              <button type="button" class="rag-light rag-amber" data-value="Amber" onclick="setRAG(this)" aria-label="Amber">
-                <span class="rag-label">Amber</span>
-              </button>
-              <button type="button" class="rag-light rag-green" data-value="Green" onclick="setRAG(this)" aria-label="Green">
-                <span class="rag-label">Green</span>
-              </button>
-              <input type="hidden" id="rag-score" required />
+            <label class="block text-xs font-heading font-bold uppercase tracking-wide mb-2" style="color:#07384e;">Section Results Summary</label>
+            <div id="summary-grid" class="grid grid-cols-3 sm:grid-cols-5 gap-3 p-4 rounded-xl" style="border:1.5px solid #e5e5e5;background:#fafafa;">
+              <!-- populated by JS -->
             </div>
           </div>
           <div class="sm:col-span-2">
@@ -430,13 +419,30 @@
       }
     }
 
-    // ── RAG Score ──
-    function setRAG(btn) {
-      const group = btn.parentElement;
-      const lights = group.querySelectorAll('.rag-light');
-      lights.forEach(l => l.classList.remove('active'));
-      btn.classList.add('active');
-      document.getElementById('rag-score').value = btn.dataset.value;
+    // ── Summary Renderer ──
+    const CHECK_ICON = `<svg fill="none" viewBox="0 0 24 24" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>`;
+    const CROSS_ICON = `<svg fill="none" viewBox="0 0 24 24" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>`;
+    const DASH_ICON  = `<svg fill="none" viewBox="0 0 24 24" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14"/></svg>`;
+
+    function renderSummary() {
+      const grid = document.getElementById('summary-grid');
+      if (!grid) return;
+      const items = [
+        ...SECTIONS.map(s => ({ key: s.id, label: s.label })),
+        { key: 'skill-1', label: document.getElementById('skill-1-name')?.value || 'Skill 1' },
+        { key: 'skill-2', label: document.getElementById('skill-2-name')?.value || 'Skill 2' },
+        { key: 'skill-3', label: document.getElementById('skill-3-name')?.value || 'Skill 3' },
+      ];
+      grid.innerHTML = items.map(it => {
+        const result = sectionResults[it.key];
+        const cls    = result === 'Pass' ? 'pass' : result === 'Fail' ? 'fail' : '';
+        const icon   = result === 'Pass' ? CHECK_ICON : result === 'Fail' ? CROSS_ICON : DASH_ICON;
+        return `
+          <div class="summary-item">
+            <div class="summary-dot ${cls}">${icon}</div>
+            <div class="summary-label">${it.label}</div>
+          </div>`;
+      }).join('');
     }
 
     // ── Pass / Fail Toggle ──
@@ -452,12 +458,14 @@
       if (btn.classList.contains('pass-active') || btn.classList.contains('fail-active')) {
         buttons.forEach(b => { b.classList.remove('pass-active', 'fail-active'); });
         delete sectionResults[section];
+        renderSummary();
         return;
       }
 
       buttons.forEach(b => { b.classList.remove('pass-active', 'fail-active'); });
       btn.classList.add(value === 'Pass' ? 'pass-active' : 'fail-active');
       sectionResults[section] = value;
+      renderSummary();
     }
 
     // ── Signature Pad ──
@@ -506,7 +514,6 @@
     // ── Collect Form Data ──
     function collectData() {
       const data = {
-        ragScore:           document.getElementById('rag-score').value,
         overallGrade:       document.getElementById('overall-grade').value,
         educatorName:       document.getElementById('educator-name').value,
         courseVenue:        document.getElementById('course-venue').value,
@@ -576,14 +583,17 @@
       clearSignature();
       Object.keys(sectionResults).forEach(k => delete sectionResults[k]);
       document.querySelectorAll('.pf-btn').forEach(b => b.classList.remove('pass-active', 'fail-active'));
-      document.querySelectorAll('.rag-light').forEach(l => l.classList.remove('active'));
-      document.getElementById('rag-score').value = '';
+      renderSummary();
       showToast('Form cleared', 'success');
     }
 
     // ── Init ──
     buildSections();
     buildSkills();
+    for (let i = 1; i <= 3; i++) {
+      document.getElementById(`skill-${i}-name`).addEventListener('change', renderSummary);
+    }
+    renderSummary();
   </script>
 
 </body>
