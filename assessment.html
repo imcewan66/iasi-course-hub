@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Roboto:wght@400;500&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -158,13 +159,6 @@
       0%, 100% { box-shadow: 0 0 0 0 rgba(248,113,113,0.6); }
       50%      { box-shadow: 0 0 0 6px rgba(248,113,113,0); }
     }
-    .comment-tool.ai-btn.loading {
-      background: #e0e7ff;
-      border-color: #818cf8;
-      color: #3730a3;
-      pointer-events: none;
-    }
-
     /* Section summary dots */
     .summary-item {
       display: flex;
@@ -226,6 +220,17 @@
       #sig-canvas { border-style: solid; }
     }
 
+    /* Modal */
+    .modal-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(7,56,78,0.55);
+      z-index: 50;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+
     /* Toast */
     .toast { animation: slideIn 0.3s ease, fadeOut 0.3s ease 3.5s forwards; }
     @keyframes slideIn { from { transform: translateX(110%); opacity:0; } to { transform: translateX(0); opacity:1; } }
@@ -247,9 +252,9 @@
         </a>
         <nav class="flex items-center gap-6">
           <a href="index.html" class="nav-link">Course Hub</a>
+          <button onclick="openTraineeModal()" class="nav-link">Upload Trainees Details</button>
           <button onclick="window.print()" class="nav-link">Print Report</button>
           <button onclick="resetForm()" class="nav-link">New Assessment</button>
-          <button onclick="clearApiKey()" class="nav-link" title="Reset AI API key">Reset AI Key</button>
         </nav>
       </div>
     </div>
@@ -277,6 +282,13 @@
           <button type="button" id="candidate-photo-clear" onclick="clearPhoto()" class="no-print text-xs font-heading font-bold uppercase tracking-wide hidden" style="color:#c0392b;">Remove</button>
         </div>
         <div class="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div id="trainee-picker-wrapper" class="sm:col-span-2 hidden no-print">
+            <label class="block text-xs font-heading font-bold uppercase tracking-wide mb-1.5" style="color:#76b82a;">Select from Uploaded Trainees</label>
+            <select id="trainee-picker" onchange="autofillFromTrainee(this)"
+              class="w-full px-4 py-2.5 rounded-xl text-sm" style="border:1.5px solid #76b82a;background:#f0fdf4;color:#333;">
+              <option value="">-- Pick a trainee to auto-fill --</option>
+            </select>
+          </div>
           <div>
             <label class="block text-xs font-heading font-bold uppercase tracking-wide mb-1.5" style="color:#07384e;">Member's Name <span style="color:#76b82a;">*</span></label>
             <input type="text" id="member-name" required placeholder="Full name"
@@ -396,6 +408,55 @@
     </form>
   </div>
 
+  <!-- ══════════ TRAINEE UPLOAD MODAL ══════════ -->
+  <div id="trainee-modal" class="modal-overlay no-print">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl mx-4" style="max-height:90vh;overflow-y:auto;">
+      <div class="flex items-center justify-between px-6 py-4 border-b" style="border-color:#e5e5e5;background:#07384e;">
+        <div>
+          <h2 class="font-heading font-bold text-sm text-white">Upload Trainees Details</h2>
+          <p class="text-xs" style="color:rgba(255,255,255,0.6);">Pre-load your course trainees so they auto-populate the form</p>
+        </div>
+        <button type="button" onclick="closeTraineeModal()" class="text-white text-2xl leading-none">&times;</button>
+      </div>
+      <div class="p-6 space-y-5">
+
+        <!-- File upload -->
+        <div>
+          <label class="block text-xs font-heading font-bold uppercase tracking-wide mb-1.5" style="color:#07384e;">Upload CSV or Excel File</label>
+          <input type="file" id="trainee-file-input" accept=".csv,.xlsx,.xls" onchange="handleTraineeFile(event)"
+            class="w-full text-sm" style="padding:8px;border:1.5px solid #e5e5e5;border-radius:12px;background:#fafafa;" />
+          <p class="text-xs mt-1" style="color:#6c757d;">Columns expected: <strong>Name</strong>, <strong>Membership Number</strong>, <strong>Course Level</strong></p>
+        </div>
+
+        <div class="text-center text-xs font-heading font-bold uppercase tracking-wide" style="color:#6c757d;">— or paste CSV —</div>
+
+        <!-- Paste CSV -->
+        <div>
+          <label class="block text-xs font-heading font-bold uppercase tracking-wide mb-1.5" style="color:#07384e;">Paste CSV text</label>
+          <textarea id="trainee-csv-text" rows="5" placeholder="Name,Membership Number,Course Level&#10;Jane Smith,IASI-12345,Level Three Teach&#10;John Doe,IASI-12346,Level Three Tech"
+            class="w-full px-4 py-2.5 rounded-xl text-sm" style="border:1.5px solid #e5e5e5;background:#fafafa;font-family:monospace;"></textarea>
+          <button type="button" onclick="importCSVText()" class="btn-primary px-4 py-2 text-xs mt-2">Import CSV</button>
+        </div>
+
+        <!-- Manual entry table -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-xs font-heading font-bold uppercase tracking-wide" style="color:#07384e;">Saved Trainees (<span id="trainee-count">0</span>)</label>
+            <div class="flex gap-2">
+              <button type="button" onclick="addTraineeRow()" class="text-xs font-heading font-bold uppercase tracking-wide" style="color:#76b82a;">+ Add Row</button>
+              <button type="button" onclick="clearAllTrainees()" class="text-xs font-heading font-bold uppercase tracking-wide" style="color:#c0392b;">Clear All</button>
+            </div>
+          </div>
+          <div id="trainee-table" class="space-y-2"></div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2 border-t" style="border-color:#e5e5e5;">
+          <button type="button" onclick="closeTraineeModal()" class="btn-secondary px-6 py-2 text-xs">Done</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ═══════════════════════════════════════════ -->
   <!-- JAVASCRIPT                                  -->
   <!-- ═══════════════════════════════════════════ -->
@@ -430,6 +491,178 @@
       'Equipment Setup',
       'Other',
     ];
+
+    // ══════════════════════════════════════════════
+    // ── Trainee list (upload & auto-fill) ──
+    // ══════════════════════════════════════════════
+    let trainees = JSON.parse(localStorage.getItem('trainees') || '[]');
+
+    function openTraineeModal() {
+      renderTraineeTable();
+      document.getElementById('trainee-modal').classList.add('open');
+    }
+    function closeTraineeModal() {
+      saveTrainees();
+      document.getElementById('trainee-modal').classList.remove('open');
+    }
+
+    function saveTrainees() {
+      // filter out empty rows
+      trainees = trainees.filter(t => (t.name || '').trim() || (t.number || '').trim());
+      localStorage.setItem('trainees', JSON.stringify(trainees));
+      refreshTraineePicker();
+    }
+
+    function refreshTraineePicker() {
+      const wrapper = document.getElementById('trainee-picker-wrapper');
+      const picker  = document.getElementById('trainee-picker');
+      if (!trainees.length) {
+        wrapper.classList.add('hidden');
+        return;
+      }
+      wrapper.classList.remove('hidden');
+      picker.innerHTML = '<option value="">-- Pick a trainee to auto-fill --</option>' +
+        trainees.map((t, i) => `<option value="${i}">${t.name || '(no name)'} — ${t.number || ''}</option>`).join('');
+    }
+
+    function autofillFromTrainee(sel) {
+      const idx = sel.value;
+      if (idx === '') return;
+      const t = trainees[idx];
+      if (!t) return;
+      document.getElementById('member-name').value   = t.name   || '';
+      document.getElementById('member-number').value = t.number || '';
+      if (t.level) document.getElementById('course-level').value = t.level;
+      showToast(`Loaded ${t.name}`, 'success');
+    }
+
+    function renderTraineeTable() {
+      const tbl = document.getElementById('trainee-table');
+      document.getElementById('trainee-count').textContent = trainees.length;
+      if (!trainees.length) {
+        tbl.innerHTML = '<p class="text-xs text-center py-4" style="color:#6c757d;">No trainees uploaded yet.</p>';
+        return;
+      }
+      const levelOpts = ['', 'Level Three Teach', 'Level Three Tech', 'Level Three Reset', 'Level Three Conversion'];
+      tbl.innerHTML = trainees.map((t, i) => `
+        <div class="grid grid-cols-12 gap-2 items-center">
+          <input type="text" value="${(t.name || '').replace(/"/g, '&quot;')}" placeholder="Name"
+            oninput="trainees[${i}].name=this.value" class="col-span-4 px-2 py-1.5 rounded-lg text-sm" style="border:1.5px solid #e5e5e5;background:#fafafa;" />
+          <input type="text" value="${(t.number || '').replace(/"/g, '&quot;')}" placeholder="Membership No."
+            oninput="trainees[${i}].number=this.value" class="col-span-3 px-2 py-1.5 rounded-lg text-sm" style="border:1.5px solid #e5e5e5;background:#fafafa;" />
+          <select onchange="trainees[${i}].level=this.value" class="col-span-4 px-2 py-1.5 rounded-lg text-sm" style="border:1.5px solid #e5e5e5;background:#fafafa;">
+            ${levelOpts.map(o => `<option value="${o}" ${t.level === o ? 'selected' : ''}>${o || 'Select level...'}</option>`).join('')}
+          </select>
+          <button type="button" onclick="removeTrainee(${i})" class="col-span-1 text-lg" style="color:#c0392b;" title="Remove">&times;</button>
+        </div>`).join('');
+    }
+
+    function addTraineeRow() {
+      trainees.push({ name: '', number: '', level: '' });
+      renderTraineeTable();
+    }
+
+    function removeTrainee(i) {
+      trainees.splice(i, 1);
+      renderTraineeTable();
+      saveTrainees();
+    }
+
+    function clearAllTrainees() {
+      if (!confirm('Remove all saved trainees?')) return;
+      trainees = [];
+      localStorage.removeItem('trainees');
+      renderTraineeTable();
+      refreshTraineePicker();
+      showToast('Trainee list cleared', 'success');
+    }
+
+    // Parse CSV text into trainee rows
+    function importCSVText() {
+      const txt = document.getElementById('trainee-csv-text').value.trim();
+      if (!txt) { showToast('Nothing to import', 'error'); return; }
+      const added = parseCSVtoTrainees(txt);
+      if (added > 0) {
+        showToast(`Imported ${added} trainees`, 'success');
+        document.getElementById('trainee-csv-text').value = '';
+        renderTraineeTable();
+        saveTrainees();
+      } else {
+        showToast('No valid rows found', 'error');
+      }
+    }
+
+    function parseCSVtoTrainees(txt) {
+      const lines = txt.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      let added = 0;
+      let startIdx = 0;
+      // skip header row if it looks like one
+      if (lines[0] && /name/i.test(lines[0]) && /(member|number|id)/i.test(lines[0])) {
+        startIdx = 1;
+      }
+      for (let i = startIdx; i < lines.length; i++) {
+        const cols = splitCSVLine(lines[i]);
+        if (cols.length < 2) continue;
+        trainees.push({
+          name:   (cols[0] || '').trim(),
+          number: (cols[1] || '').trim(),
+          level:  matchLevel((cols[2] || '').trim()),
+        });
+        added++;
+      }
+      return added;
+    }
+
+    function splitCSVLine(line) {
+      const out = [];
+      let cur = '', inQ = false;
+      for (let i = 0; i < line.length; i++) {
+        const c = line[i];
+        if (c === '"' && line[i+1] === '"') { cur += '"'; i++; continue; }
+        if (c === '"') { inQ = !inQ; continue; }
+        if (c === ',' && !inQ) { out.push(cur); cur = ''; continue; }
+        cur += c;
+      }
+      out.push(cur);
+      return out;
+    }
+
+    function matchLevel(s) {
+      if (!s) return '';
+      const valid = ['Level Three Teach', 'Level Three Tech', 'Level Three Reset', 'Level Three Conversion'];
+      const found = valid.find(v => v.toLowerCase() === s.toLowerCase());
+      if (found) return found;
+      // fuzzy match on the last word
+      const word = s.toLowerCase().split(/\s+/).pop();
+      return valid.find(v => v.toLowerCase().endsWith(word)) || s;
+    }
+
+    // Handle Excel/CSV file
+    function handleTraineeFile(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const data = new Uint8Array(ev.target.result);
+          const wb   = XLSX.read(data, { type: 'array' });
+          const ws   = wb.Sheets[wb.SheetNames[0]];
+          const csv  = XLSX.utils.sheet_to_csv(ws);
+          const added = parseCSVtoTrainees(csv);
+          if (added > 0) {
+            showToast(`Imported ${added} trainees from file`, 'success');
+            renderTraineeTable();
+            saveTrainees();
+          } else {
+            showToast('No valid rows found in file', 'error');
+          }
+        } catch (err) {
+          showToast('Could not read file: ' + err.message, 'error');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+      e.target.value = '';
+    }
 
     // ══════════════════════════════════════════════
     // ── Candidate photo upload ──
@@ -519,97 +752,6 @@
       }
     }
 
-    // ══════════════════════════════════════════════
-    // ── AI comment enhancement (Claude API) ──
-    // ══════════════════════════════════════════════
-    function getApiKey() {
-      let key = localStorage.getItem('anthropic_api_key');
-      if (!key) {
-        key = prompt(
-          'Enter your Anthropic API key to enable AI comment enhancement.\n\n' +
-          '(Your key is stored locally in this browser only and never shared.)\n\n' +
-          'Get one at: https://console.anthropic.com/settings/keys'
-        );
-        if (key) {
-          key = key.trim();
-          localStorage.setItem('anthropic_api_key', key);
-        }
-      }
-      return key;
-    }
-
-    async function enhanceWithAI(textareaId, sectionLabel, btn) {
-      const textarea = document.getElementById(textareaId);
-      const notes    = textarea.value.trim();
-      if (!notes) {
-        showToast('Please add some notes first', 'error');
-        return;
-      }
-      const key = getApiKey();
-      if (!key) return;
-
-      const memberName = document.getElementById('member-name').value || 'the candidate';
-      const result     = sectionResults[textareaId.replace('comment-', '')] || 'not yet graded';
-
-      btn.classList.add('loading');
-      const originalLabel = btn.querySelector('span').textContent;
-      btn.querySelector('span').textContent = 'Thinking...';
-
-      try {
-        const res = await fetch('https://api.anthropic.com/v1/messages', {
-          method: 'POST',
-          headers: {
-            'Content-Type':                             'application/json',
-            'x-api-key':                                key,
-            'anthropic-version':                        '2023-06-01',
-            'anthropic-dangerous-direct-browser-access':'true',
-          },
-          body: JSON.stringify({
-            model:      'claude-haiku-4-5-20251001',
-            max_tokens: 500,
-            messages: [{
-              role: 'user',
-              content:
-                `You are assisting an IASI ski instructor assessor writing formal assessment comments.\n\n` +
-                `Section being assessed: ${sectionLabel}\n` +
-                `Candidate: ${memberName}\n` +
-                `Result for this section: ${result}\n\n` +
-                `The assessor's rough notes are:\n"""${notes}"""\n\n` +
-                `Rewrite these notes as a professional, constructive, and technically accurate ` +
-                `ski instructor assessment comment (2-4 sentences). Use clear, objective language ` +
-                `appropriate for a formal report. If the result is "Fail", include specific ` +
-                `areas for development. If "Pass", acknowledge strengths. ` +
-                `Return ONLY the rewritten comment - no preamble, no quotes, no explanation.`
-            }]
-          })
-        });
-        const data = await res.json();
-        if (data.error) throw new Error(data.error.message || 'API error');
-        const text = data?.content?.[0]?.text?.trim();
-        if (text) {
-          textarea.value = text;
-          showToast('Comment enhanced by AI', 'success');
-        } else {
-          throw new Error('No response from AI');
-        }
-      } catch (err) {
-        console.error(err);
-        showToast('AI enhancement failed: ' + err.message, 'error');
-        // If unauthorized, clear stored key so user is re-prompted next time
-        if (/401|unauthorized|invalid/i.test(err.message)) {
-          localStorage.removeItem('anthropic_api_key');
-        }
-      } finally {
-        btn.classList.remove('loading');
-        btn.querySelector('span').textContent = originalLabel;
-      }
-    }
-
-    function clearApiKey() {
-      localStorage.removeItem('anthropic_api_key');
-      showToast('AI API key cleared', 'success');
-    }
-
     // ── Build assessment section cards ──
     function buildSections() {
       const container = document.getElementById('sections-container');
@@ -656,13 +798,6 @@
               <path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-14 0m7 7v3m0-3a4 4 0 004-4V7a4 4 0 10-8 0v7a4 4 0 004 4z"/>
             </svg>
             <span>Dictate</span>
-          </button>
-          <button type="button" class="comment-tool ai-btn" title="Enhance with AI"
-            onclick="enhanceWithAI('${textareaId}', '${sectionLabel.replace(/'/g, "\\'")}', this)">
-            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.5 6.5L22 12l-6.5 2.5L13 21l-2.5-6.5L4 12l6.5-2.5L13 3z"/>
-            </svg>
-            <span>AI Enhance</span>
           </button>
         </div>`;
     }
@@ -876,6 +1011,7 @@
       document.getElementById(`skill-${i}-name`).addEventListener('change', renderSummary);
     }
     renderSummary();
+    refreshTraineePicker();
   </script>
 
 </body>
