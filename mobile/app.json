@@ -1,0 +1,44 @@
+{
+  "expo": {
+    "name": "Infini Ski",
+    "slug": "infini-ski",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "scheme": "infiniski",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#07384e"
+    },
+    "assetBundlePatterns": ["**/*"],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "ski.infini.app",
+      "buildNumber": "1",
+      "infoPlist": {
+        "NSAppTransportSecurity": { "NSAllowsArbitraryLoads": false }
+      }
+    },
+    "android": {
+      "package": "ski.infini.app",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#07384e"
+      }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [],
+    "extra": {
+      "siteUrl": "https://www.infini.ski",
+      "membersUrl": "https://www.infini.ski/members",
+      "bookingUrl": "https://www.infini.ski/book",
+      "contactEmail": "info@infini.ski",
+      "contactPhone": "+441234567890"
+    }
+  }
+}
