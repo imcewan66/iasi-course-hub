@@ -222,14 +222,171 @@
       background: #fff;
     }
 
-    /* Print styles */
+    /* ══════ Print report ══════ */
+    #print-report { display: none; }
+
     @media print {
-      header, .no-print { display: none !important; }
-      body { background: #fff; }
-      .print-break { page-break-before: always; }
-      .shadow-sm { box-shadow: none !important; }
-      #sig-canvas { border-style: solid; }
+      @page { size: A4; margin: 10mm; }
+      html, body { background: #fff !important; color: #222; font-family: Helvetica, Arial, sans-serif; }
+      header, .no-print, #assessment-form, h1.font-heading.font-extrabold.text-center { display: none !important; }
+      #print-report { display: block !important; }
+      .max-w-4xl { max-width: none !important; padding: 0 !important; margin: 0 !important; }
+
+      /* Prevent awkward page breaks */
+      .pr-section, .pr-card { page-break-inside: avoid; }
     }
+
+    /* Shared print-report styling (also used in screen preview if ever shown) */
+    #print-report {
+      font-family: Helvetica, Arial, sans-serif;
+      color: #222;
+      max-width: 190mm;
+      margin: 0 auto;
+    }
+    .pr-header {
+      background: #76b82a;
+      color: #fff;
+      padding: 18px 24px;
+      text-align: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+    }
+    .pr-header img { height: 48px; width: auto; }
+    .pr-header .pr-tagline {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+    }
+    .pr-hero {
+      background: #07384e;
+      color: #fff;
+      padding: 22px 24px;
+      text-align: center;
+    }
+    .pr-hero .pr-label {
+      color: #8ad84a;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    .pr-hero h2 {
+      color: #fff;
+      font-size: 22px;
+      font-weight: 700;
+      margin: 0 0 10px;
+    }
+    .pr-hero .pr-name { color: rgba(255,255,255,0.8); font-size: 13px; margin: 0 0 12px; }
+    .pr-pill {
+      display: inline-block;
+      padding: 8px 24px;
+      border-radius: 9999px;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+    .pr-body { padding: 16px 24px 0; }
+    .pr-section { margin-bottom: 14px; page-break-inside: avoid; }
+    .pr-section h3 {
+      color: #07384e;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      border-left: 4px solid #76b82a;
+      padding: 0 0 0 8px;
+      margin: 0 0 8px;
+      text-transform: uppercase;
+    }
+    .pr-details { width: 100%; border-collapse: collapse; }
+    .pr-details td {
+      padding: 5px 0;
+      border-bottom: 1px solid #eee;
+      font-size: 11px;
+      vertical-align: top;
+    }
+    .pr-details .pr-lbl {
+      color: #6c757d;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      font-weight: 700;
+      width: 35%;
+    }
+    .pr-details .pr-val { color: #07384e; }
+    .pr-card {
+      background: #fafafa;
+      border-left: 3px solid #76b82a;
+      border-radius: 4px;
+      padding: 8px 12px;
+      margin-bottom: 6px;
+      page-break-inside: avoid;
+    }
+    .pr-card.skill { background: #f0fbfc; border-left-color: #057582; }
+    .pr-card .pr-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .pr-card .pr-title { font-size: 12px; font-weight: 700; color: #07384e; }
+    .pr-badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 9999px;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+    .pr-badge.pass  { background: #76b82a; }
+    .pr-badge.fail  { background: #c0392b; }
+    .pr-badge.resit { background: #d97706; }
+    .pr-badge.none  { background: #9e9e9e; }
+    .pr-comment { color: #444; font-size: 10.5px; margin-top: 4px; line-height: 1.35; }
+    .pr-signoff {
+      display: flex;
+      gap: 20px;
+      margin-top: 14px;
+      padding-top: 10px;
+      border-top: 1px dashed #ccc;
+    }
+    .pr-signoff > div { flex: 1; }
+    .pr-signoff .pr-sig-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #6c757d;
+      margin-bottom: 4px;
+    }
+    .pr-signoff img {
+      max-width: 100%;
+      max-height: 80px;
+      border: 1px solid #ddd;
+      background: #fff;
+    }
+    .pr-photo {
+      width: 80px; height: 80px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid #76b82a;
+    }
+    .pr-footer {
+      background: #07384e;
+      color: #fff;
+      padding: 12px 24px;
+      text-align: center;
+      font-size: 10px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-top: 14px;
+    }
+    .pr-footer a { color: #8ad84a; text-decoration: none; }
 
     /* Modal */
     .modal-overlay {
@@ -265,7 +422,7 @@
           <a href="index.html" class="nav-link">Course Hub</a>
           <button onclick="openTraineeModal()" class="nav-link">Upload Trainees Details</button>
           <a href="email-preview.html" target="_blank" class="nav-link">Email Preview</a>
-          <button onclick="window.print()" class="nav-link">Print Report</button>
+          <button onclick="printReport()" class="nav-link">Print Report</button>
           <button onclick="resetForm()" class="nav-link">New Assessment</button>
         </nav>
       </div>
@@ -421,7 +578,7 @@
         <button type="button" onclick="saveAndEmail()" class="btn-primary px-8 py-3 text-sm">
           Save &amp; Email Candidate
         </button>
-        <button type="button" onclick="window.print()" class="btn-secondary px-8 py-3 text-sm">
+        <button type="button" onclick="printReport()" class="btn-secondary px-8 py-3 text-sm">
           Print / Export PDF
         </button>
         <button type="button" onclick="downloadJSON()" class="btn-secondary px-8 py-3 text-sm">
@@ -431,6 +588,9 @@
 
     </form>
   </div>
+
+  <!-- ══════════ PRINT-ONLY REPORT (populated via JS) ══════════ -->
+  <div id="print-report" aria-hidden="true"></div>
 
   <!-- ══════════ TRAINEE UPLOAD MODAL ══════════ -->
   <div id="trainee-modal" class="modal-overlay no-print">
@@ -1052,6 +1212,146 @@
     }
 
     // ── Download JSON ──
+    // ══════════════════════════════════════════════
+    // ── Print / Export PDF report ──
+    // ══════════════════════════════════════════════
+    function fmtDate(iso) {
+      if (!iso) return '-';
+      try {
+        const d = new Date(iso);
+        if (isNaN(d.getTime())) return iso;
+        const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+        return d.getDate() + ' ' + months[d.getMonth()] + ' ' + d.getFullYear();
+      } catch { return iso; }
+    }
+
+    function badgeHTML(result) {
+      const cls = result === 'Pass' ? 'pass' : result === 'Fail' ? 'fail' : result === 'Resit' ? 'resit' : 'none';
+      return `<span class="pr-badge ${cls}">${result || '—'}</span>`;
+    }
+
+    function buildPrintReport() {
+      const data = collectData();
+      const overallCls = data.overallGrade === 'Pass' ? 'pass'
+                       : data.overallGrade === 'Fail' ? 'fail'
+                       : data.overallGrade === 'Resit' ? 'resit'
+                       : 'none';
+
+      const sectionCard = (label, info, isSkill) => {
+        info = info || {};
+        const comment = info.comment ? `<div class="pr-comment">${escapeHTML(info.comment)}</div>` : '';
+        return `
+          <div class="pr-card ${isSkill ? 'skill' : ''}">
+            <div class="pr-row">
+              <div class="pr-title">${escapeHTML(label)}</div>
+              ${badgeHTML(info.result)}
+            </div>
+            ${comment}
+          </div>`;
+      };
+
+      const skills = data.skills || [];
+      const skillsHTML = skills
+        .map((sk, i) => (sk.name || sk.result || sk.comment) ? sectionCard(sk.name || ('Skill ' + (i+1)), sk, true) : '')
+        .join('');
+
+      const photoHTML = data.candidatePhoto
+        ? `<img class="pr-photo" src="${data.candidatePhoto}" alt="Candidate" />`
+        : '';
+
+      const sigHTML = data.signatureDataURL
+        ? `<img src="${data.signatureDataURL}" alt="Signature" />`
+        : '<div style="height:60px;border:1px dashed #ccc;"></div>';
+
+      return `
+        <div class="pr-header">
+          <img src="logo.png" alt="IASI" />
+          <div>
+            <div style="font-size:14px;font-weight:700;">IASI</div>
+            <div class="pr-tagline">Irish Association of Snowsports Instructors</div>
+          </div>
+        </div>
+
+        <div class="pr-hero">
+          <div class="pr-label">Alpine Course Assessment Report</div>
+          <h2>${escapeHTML(data.memberName || 'Candidate')}</h2>
+          <div class="pr-name">Membership No. ${escapeHTML(data.memberNumber || '-')} &nbsp;•&nbsp; ${escapeHTML(data.courseLevel || '-')}</div>
+          <span class="pr-pill ${overallCls === 'pass' ? '' : overallCls}" style="background:${
+            overallCls === 'pass' ? '#76b82a' :
+            overallCls === 'fail' ? '#c0392b' :
+            overallCls === 'resit' ? '#d97706' : '#9e9e9e'};">
+            Overall: ${data.overallGrade || '—'}
+          </span>
+        </div>
+
+        <div class="pr-body">
+
+          <div class="pr-section" style="display:flex;gap:16px;align-items:flex-start;">
+            <div style="flex:1;">
+              <h3>Course Details</h3>
+              <table class="pr-details">
+                <tr><td class="pr-lbl">Venue</td><td class="pr-val">${escapeHTML(data.courseVenue || '-')}</td></tr>
+                <tr><td class="pr-lbl">Date</td><td class="pr-val">${escapeHTML(fmtDate(data.assessmentDate))}</td></tr>
+                <tr><td class="pr-lbl">Educator</td><td class="pr-val">${escapeHTML(data.educatorName || '-')}</td></tr>
+                <tr><td class="pr-lbl">Educator No.</td><td class="pr-val">${escapeHTML(data.educatorMembership || '-')}</td></tr>
+                ${data.memberEmail ? `<tr><td class="pr-lbl">Candidate Email</td><td class="pr-val">${escapeHTML(data.memberEmail)}</td></tr>` : ''}
+              </table>
+            </div>
+            ${photoHTML ? `<div>${photoHTML}</div>` : ''}
+          </div>
+
+          <div class="pr-section">
+            <h3>Section Results</h3>
+            ${sectionCard('Professionalism', data.sections.professionalism)}
+            ${sectionCard('Bumps',           data.sections.bumps)}
+            ${sectionCard('Variable',        data.sections.variable)}
+            ${sectionCard('Knowledge',       data.sections.knowledge)}
+            ${sectionCard('Longs',           data.sections.longs)}
+            ${sectionCard('Shorts',          data.sections.shorts)}
+          </div>
+
+          ${skillsHTML ? `
+          <div class="pr-section">
+            <h3>Additional Skills</h3>
+            ${skillsHTML}
+          </div>` : ''}
+
+          <div class="pr-signoff">
+            <div>
+              <div class="pr-sig-label">Educator Signature</div>
+              ${sigHTML}
+            </div>
+            <div>
+              <div class="pr-sig-label">Date</div>
+              <div style="font-size:13px;color:#07384e;font-weight:700;padding-top:4px;">${escapeHTML(fmtDate(data.assessmentDate))}</div>
+              <div class="pr-sig-label" style="margin-top:10px;">Educator</div>
+              <div style="font-size:12px;color:#07384e;">${escapeHTML(data.educatorName || '-')}</div>
+              <div style="font-size:11px;color:#6c757d;">${escapeHTML(data.educatorMembership || '-')}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="pr-footer">
+          <a href="https://www.iasisnowsports.ie">iasisnowsports.ie</a> &nbsp;•&nbsp;
+          <a href="mailto:info@iasisnowsports.ie">info@iasisnowsports.ie</a> &nbsp;•&nbsp;
+          © ${new Date().getFullYear()} IASI
+        </div>
+      `;
+    }
+
+    function escapeHTML(s) {
+      if (s == null) return '';
+      return String(s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function printReport() {
+      document.getElementById('print-report').innerHTML = buildPrintReport();
+      // Let the DOM update, then print
+      setTimeout(() => window.print(), 50);
+    }
+
     function downloadJSON() {
       const data = collectData();
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
