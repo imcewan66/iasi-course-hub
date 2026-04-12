@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Email Preview — IASI Assessment</title>
+  <style>
+    body { margin:0; padding:20px; background:#ddd; font-family:Arial, sans-serif; }
+    .note {
+      max-width:640px; margin:0 auto 20px; padding:14px 18px;
+      background:#fff3cd; border:1px solid #ffd966; border-radius:8px;
+      color:#664d03; font-size:14px;
+    }
+    .note strong { color:#664d03; }
+    .back { color:#07384e; text-decoration:none; font-weight:bold; }
+  </style>
+</head>
+<body>
+
+  <div class="note">
+    📧 <strong>Preview of the email the candidate will receive.</strong><br/>
+    This is rendered with sample data. The real email uses the actual assessment values.
+    &nbsp;&nbsp;<a class="back" href="assessment.html">← Back to Assessment</a>
+  </div>
+
+  <!-- ─────── EMAIL BODY (same markup as Apps Script) ─────── -->
+  <div style="background:#f4f4f4;padding:24px;font-family:Arial,sans-serif;">
+    <div style="max-width:640px;margin:0 auto;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,0.08);">
+      <div style="background:#76b82a;padding:20px 24px;">
+        <h1 style="color:#fff;font-size:20px;margin:0;font-family:Arial,sans-serif;">IASI Alpine Course Assessment</h1>
+      </div>
+      <div style="padding:24px;">
+        <p style="margin:0 0 16px;color:#333;">Dear Jane Smith,</p>
+        <p style="margin:0 0 20px;color:#333;">Please find below your IASI Alpine Course Assessment results.</p>
+
+        <div style="text-align:center;margin:24px 0;">
+          <div style="display:inline-block;padding:14px 32px;border-radius:9999px;background:#5a9020;color:#fff;font-size:18px;font-weight:bold;">Overall: Pass</div>
+        </div>
+
+        <table style="border-collapse:collapse;width:100%;">
+          <tr>
+            <td style="padding:8px 12px;border-bottom:1px solid #e5e5e5;font-family:Arial,sans-serif;font-size:14px;color:#07384e;font-weight:bold;width:180px;">Membership Number</td>
+            <td style="padding:8px 12px;border-bottom:1px solid #e5e5e5;font-family:Arial,sans-serif;font-size:14px;color:#333;">IASI-12345</td>
+          </tr>
+          <tr>
+            <td style="padding:8px 12px;border-bottom:1px solid #e5e5e5;font-family:Arial,sans-serif;font-size:14px;color:#07384e;font-weight:bold;width:180px;">Course Level</td>
+            <td style="padding:8px 12px;border-bottom:1px solid #e5e5e5;font-family:Arial,sans-serif;font-size:14px;color:#333;">Level Three Teach</td>
+          </tr>
+          <tr>
+            <td style="padding:8px 12px;border-bottom:1px solid #e5e5e5;font-family:Arial,sans-serif;font-size:14px;color:#07384e;font-weight:bold;width:180px;">Course Venue</td>
+            <td style="padding:8px 12px;border-bottom:1px solid #e5e5e5;font-family:Arial,sans-serif;font-size:14px;color:#333;">Hintertux, Austria</td>
+          </tr>
+          <tr>
+            <td style="padding:8px 12px;border-bottom:1px solid #e5e5e5;font-family:Arial,sans-serif;font-size:14px;color:#07384e;font-weight:bold;width:180px;">Assessment Date</td>
+            <td style="padding:8px 12px;border-bottom:1px solid #e5e5e5;font-family:Arial,sans-serif;font-size:14px;color:#333;">2026-04-12</td>
+          </tr>
+          <tr>
+            <td style="padding:8px 12px;border-bottom:1px solid #e5e5e5;font-family:Arial,sans-serif;font-size:14px;color:#07384e;font-weight:bold;width:180px;">Educator</td>
+            <td style="padding:8px 12px;border-bottom:1px solid #e5e5e5;font-family:Arial,sans-serif;font-size:14px;color:#333;">John Murphy</td>
+          </tr>
+          <tr>
+            <td style="padding:8px 12px;border-bottom:1px solid #e5e5e5;font-family:Arial,sans-serif;font-size:14px;color:#07384e;font-weight:bold;width:180px;">Educator Member No.</td>
+            <td style="padding:8px 12px;border-bottom:1px solid #e5e5e5;font-family:Arial,sans-serif;font-size:14px;color:#333;">IASI-EDU-98765</td>
+          </tr>
+        </table>
+
+        <h3 style="color:#07384e;margin-top:28px;border-bottom:2px solid #76b82a;padding-bottom:6px;">Section Results</h3>
+        <table style="border-collapse:collapse;width:100%;">
+          <tr>
+            <td style="padding:8px 12px;border-bottom:1px solid #e5e5e5;font-family:Arial,sans-serif;font-size:14px;color:#07384e;font-weight:bold;width:180px;">Professionalism</td>
+            <td style="padding:8px 12px;border-bottom:1px solid #e5e5e5;font-family:Arial,sans-serif;font-size:14px;color:#333;">
+              <span style="display:inline-block;padding:2px 10px;border-radius:9999px;background:#5a9020;color:#fff;font-size:12px;font-weight:bold;">Pass</span>
+              <div style="color:#555;font-size:13px;margin-top:4px;">Punctual, well-presented and maintained a positive attitude throughout the course.</div>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:8px 12px;border-bottom:1px solid #e5e5e5;font-family:Arial,sans-serif;font-size:14px;color:#07384e;font-weight:bold;width:180px;">Bumps</td>
+            <td style="padding:8px 12px;border-bottom:1px solid #e5e5e5;font-family:Arial,sans-serif;font-size:14px;color:#333;">
+              <span style="display:inline-block;padding:2px 10px;border-radius:9999px;background:#5a9020;color:#fff;font-size:12px;font-weight:bold;">Pass</span>
+              <div style="color:#555;font-size:13px;margin-top:4px;">Confident line selection with good absorption. Strong rhythm demonstrated.</div>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:8px 12px;border-bottom:1px solid #e5e5e5;font-family:Arial,sans-serif;font-size:14px;color:#07384e;font-weight:bold;width:180px;">Variable</td>
+            <td style="padding:8px 12px;border-bottom:1px solid #e5e5e5;font-family:Arial,sans-serif;font-size:14px;color:#333;">
+              <span style="display:inline-block;padding:2px 10px;border-radius:9999px;background:#c0392b;color:#fff;font-size:12px;font-weight:bold;">Fail</span>
+              <div style="color:#555;font-size:13px;margin-top:4px;">Balance challenged in mixed conditions. Recommend focused development on edge pressure in crud.</div>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:8px 12px;border-bottom:1px solid #e5e5e5;font-family:Arial,sans-serif;font-size:14px;color:#07384e;font-weight:bold;width:180px;">Knowledge</td>
+            <td style="padding:8px 12px;border-bottom:1px solid #e5e5e5;font-family:Arial,sans-serif;font-size:14px;color:#333;">
+              <span style="display:inline-block;padding:2px 10px;border-radius:9999px;background:#5a9020;color:#fff;font-size:12px;font-weight:bold;">Pass</span>
+              <div style="color:#555;font-size:13px;margin-top:4px;">Clear understanding of biomechanics and teaching progressions.</div>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:8px 12px;border-bottom:1px solid #e5e5e5;font-family:Arial,sans-serif;font-size:14px;color:#07384e;font-weight:bold;width:180px;">Longs</td>
+            <td style="padding:8px 12px;border-bottom:1px solid #e5e5e5;font-family:Arial,sans-serif;font-size:14px;color:#333;">
+              <span style="display:inline-block;padding:2px 10px;border-radius:9999px;background:#5a9020;color:#fff;font-size:12px;font-weight:bold;">Pass</span>
+              <div style="color:#555;font-size:13px;margin-top:4px;">Good carving with consistent pressure control and strong cross-over.</div>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:8px 12px;border-bottom:1px solid #e5e5e5;font-family:Arial,sans-serif;font-size:14px;color:#07384e;font-weight:bold;width:180px;">Shorts</td>
+            <td style="padding:8px 12px;border-bottom:1px solid #e5e5e5;font-family:Arial,sans-serif;font-size:14px;color:#333;">
+              <span style="display:inline-block;padding:2px 10px;border-radius:9999px;background:#5a9020;color:#fff;font-size:12px;font-weight:bold;">Pass</span>
+              <div style="color:#555;font-size:13px;margin-top:4px;">Rhythmical and dynamic with effective pole timing.</div>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:8px 12px;border-bottom:1px solid #e5e5e5;font-family:Arial,sans-serif;font-size:14px;color:#07384e;font-weight:bold;width:180px;">Skill 1: Carving</td>
+            <td style="padding:8px 12px;border-bottom:1px solid #e5e5e5;font-family:Arial,sans-serif;font-size:14px;color:#333;">
+              <span style="display:inline-block;padding:2px 10px;border-radius:9999px;background:#5a9020;color:#fff;font-size:12px;font-weight:bold;">Pass</span>
+              <div style="color:#555;font-size:13px;margin-top:4px;">Clean rail-to-rail transitions with progressive edge angle.</div>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:8px 12px;border-bottom:1px solid #e5e5e5;font-family:Arial,sans-serif;font-size:14px;color:#07384e;font-weight:bold;width:180px;">Skill 2: Steeps</td>
+            <td style="padding:8px 12px;border-bottom:1px solid #e5e5e5;font-family:Arial,sans-serif;font-size:14px;color:#333;">
+              <span style="display:inline-block;padding:2px 10px;border-radius:9999px;background:#5a9020;color:#fff;font-size:12px;font-weight:bold;">Pass</span>
+              <div style="color:#555;font-size:13px;margin-top:4px;">Committed stance with reliable turn shape on 40-degree pitches.</div>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:8px 12px;border-bottom:1px solid #e5e5e5;font-family:Arial,sans-serif;font-size:14px;color:#07384e;font-weight:bold;width:180px;">Skill 3: Short Swing</td>
+            <td style="padding:8px 12px;border-bottom:1px solid #e5e5e5;font-family:Arial,sans-serif;font-size:14px;color:#333;">
+              <span style="display:inline-block;padding:2px 10px;border-radius:9999px;background:#c0392b;color:#fff;font-size:12px;font-weight:bold;">Fail</span>
+              <div style="color:#555;font-size:13px;margin-top:4px;">Upper/lower body separation inconsistent on steeper terrain.</div>
+            </td>
+          </tr>
+        </table>
+
+        <p style="margin-top:28px;color:#6c757d;font-size:13px;">
+          If you have any questions about your assessment, please contact your educator directly.
+        </p>
+        <p style="color:#6c757d;font-size:13px;margin:0;">Best regards,<br/>IASI Assessment Team</p>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>
