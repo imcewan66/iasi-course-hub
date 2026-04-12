@@ -107,6 +107,11 @@
       border-color: #f87171;
       color: #991b1b;
     }
+    .pf-btn.resit-active {
+      background: #fef3c7;
+      border-color: #f59e0b;
+      color: #92400e;
+    }
 
     /* Candidate photo uploader */
     .candidate-photo-btn {
@@ -191,6 +196,12 @@
       box-shadow: 0 0 10px rgba(231,76,60,0.55), inset 0 2px 4px rgba(255,255,255,0.3);
     }
     .summary-dot.fail svg { stroke: #fff; }
+    .summary-dot.resit {
+      background: radial-gradient(circle at 30% 30%, #fbbf24, #d97706);
+      border-color: #d97706;
+      box-shadow: 0 0 10px rgba(217,119,6,0.55), inset 0 2px 4px rgba(255,255,255,0.3);
+    }
+    .summary-dot.resit svg { stroke: #fff; }
     .summary-label {
       font-family: 'Montserrat', sans-serif;
       font-size: 10px;
@@ -786,8 +797,9 @@
               <h2 class="font-heading font-bold text-sm" style="color:#07384e;">${label}</h2>
             </div>
             <div class="pf-group">
-              <button type="button" class="pf-btn" data-section="${id}" data-value="Pass" onclick="togglePF(this)">Pass</button>
-              <button type="button" class="pf-btn" data-section="${id}" data-value="Fail" onclick="togglePF(this)">Fail</button>
+              <button type="button" class="pf-btn" data-section="${id}" data-value="Pass"  onclick="togglePF(this)">Pass</button>
+              <button type="button" class="pf-btn" data-section="${id}" data-value="Fail"  onclick="togglePF(this)">Fail</button>
+              <button type="button" class="pf-btn" data-section="${id}" data-value="Resit" onclick="togglePF(this)">Resit</button>
             </div>
           </div>
           <div class="p-6">
@@ -832,8 +844,9 @@
                 </select>
               </div>
               <div class="pf-group">
-                <button type="button" class="pf-btn" data-section="skill-${i}" data-value="Pass" onclick="togglePF(this)">Pass</button>
-                <button type="button" class="pf-btn" data-section="skill-${i}" data-value="Fail" onclick="togglePF(this)">Fail</button>
+                <button type="button" class="pf-btn" data-section="skill-${i}" data-value="Pass"  onclick="togglePF(this)">Pass</button>
+                <button type="button" class="pf-btn" data-section="skill-${i}" data-value="Fail"  onclick="togglePF(this)">Fail</button>
+                <button type="button" class="pf-btn" data-section="skill-${i}" data-value="Resit" onclick="togglePF(this)">Resit</button>
               </div>
             </div>
             <div class="flex items-center justify-end mb-1.5">
@@ -849,6 +862,7 @@
     // ── Summary Renderer ──
     const CHECK_ICON = `<svg fill="none" viewBox="0 0 24 24" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>`;
     const CROSS_ICON = `<svg fill="none" viewBox="0 0 24 24" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>`;
+    const RESIT_ICON = `<svg fill="none" viewBox="0 0 24 24" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h5M20 20v-5h-5M20 9A8 8 0 006.5 5.5M4 15a8 8 0 0013.5 3.5"/></svg>`;
     const DASH_ICON  = `<svg fill="none" viewBox="0 0 24 24" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14"/></svg>`;
 
     function renderSummary() {
@@ -862,8 +876,8 @@
       ];
       grid.innerHTML = items.map(it => {
         const result = sectionResults[it.key];
-        const cls    = result === 'Pass' ? 'pass' : result === 'Fail' ? 'fail' : '';
-        const icon   = result === 'Pass' ? CHECK_ICON : result === 'Fail' ? CROSS_ICON : DASH_ICON;
+        const cls    = result === 'Pass' ? 'pass'      : result === 'Fail' ? 'fail'      : result === 'Resit' ? 'resit'      : '';
+        const icon   = result === 'Pass' ? CHECK_ICON  : result === 'Fail' ? CROSS_ICON  : result === 'Resit' ? RESIT_ICON  : DASH_ICON;
         return `
           <div class="summary-item">
             <div class="summary-dot ${cls}">${icon}</div>
@@ -880,17 +894,19 @@
       const value   = btn.dataset.value;
       const group   = btn.parentElement;
       const buttons = group.querySelectorAll('.pf-btn');
+      const activeClasses = ['pass-active', 'fail-active', 'resit-active'];
 
       // If already active, deselect
-      if (btn.classList.contains('pass-active') || btn.classList.contains('fail-active')) {
-        buttons.forEach(b => { b.classList.remove('pass-active', 'fail-active'); });
+      if (activeClasses.some(c => btn.classList.contains(c))) {
+        buttons.forEach(b => b.classList.remove(...activeClasses));
         delete sectionResults[section];
         renderSummary();
         return;
       }
 
-      buttons.forEach(b => { b.classList.remove('pass-active', 'fail-active'); });
-      btn.classList.add(value === 'Pass' ? 'pass-active' : 'fail-active');
+      buttons.forEach(b => b.classList.remove(...activeClasses));
+      const cls = value === 'Pass' ? 'pass-active' : value === 'Fail' ? 'fail-active' : 'resit-active';
+      btn.classList.add(cls);
       sectionResults[section] = value;
       renderSummary();
     }
@@ -1056,7 +1072,7 @@
       clearSignature();
       clearPhoto();
       Object.keys(sectionResults).forEach(k => delete sectionResults[k]);
-      document.querySelectorAll('.pf-btn').forEach(b => b.classList.remove('pass-active', 'fail-active'));
+      document.querySelectorAll('.pf-btn').forEach(b => b.classList.remove('pass-active', 'fail-active', 'resit-active'));
       renderSummary();
       showToast('Form cleared', 'success');
     }
