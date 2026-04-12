@@ -880,16 +880,13 @@
     // ── Video uploads (per section + skills) ──
     // ══════════════════════════════════════════════
     const sectionVideos = {}; // key -> { name, type, dataURL }
-    const MAX_VIDEO_MB = 40;
 
     function handleVideoUpload(key, input) {
       const file = input.files[0];
       if (!file) return;
       const sizeMB = file.size / (1024 * 1024);
-      if (sizeMB > MAX_VIDEO_MB) {
-        showToast(`Video too large (${sizeMB.toFixed(1)}MB). Max ${MAX_VIDEO_MB}MB.`, 'error');
-        input.value = '';
-        return;
+      if (sizeMB > 80) {
+        showToast(`Warning: ${sizeMB.toFixed(1)}MB video - upload may be slow or time out`, 'error');
       }
       const reader = new FileReader();
       reader.onload = (ev) => {
