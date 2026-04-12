@@ -107,6 +107,42 @@
       color: #991b1b;
     }
 
+    /* Comment tool buttons (mic + AI) */
+    .comment-tool {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: 1.5px solid #e5e5e5;
+      background: #fff;
+      color: #07384e;
+    }
+    .comment-tool:hover { border-color: #76b82a; color: #5a9020; }
+    .comment-tool.mic-btn.recording {
+      background: #fee2e2;
+      border-color: #f87171;
+      color: #991b1b;
+      animation: pulseRec 1.2s ease-in-out infinite;
+    }
+    @keyframes pulseRec {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(248,113,113,0.6); }
+      50%      { box-shadow: 0 0 0 6px rgba(248,113,113,0); }
+    }
+    .comment-tool.ai-btn.loading {
+      background: #e0e7ff;
+      border-color: #818cf8;
+      color: #3730a3;
+      pointer-events: none;
+    }
+
     /* Section summary dots */
     .summary-item {
       display: flex;
@@ -191,6 +227,7 @@
           <a href="index.html" class="nav-link">Course Hub</a>
           <button onclick="window.print()" class="nav-link">Print Report</button>
           <button onclick="resetForm()" class="nav-link">New Assessment</button>
+          <button onclick="clearApiKey()" class="nav-link" title="Reset AI API key">Reset AI Key</button>
         </nav>
       </div>
     </div>
@@ -358,6 +395,153 @@
       'Other',
     ];
 
+    // ══════════════════════════════════════════════
+    // ── Microphone dictation (Web Speech API) ──
+    // ══════════════════════════════════════════════
+    let activeRecognition = null;
+    let activeMicBtn      = null;
+
+    function toggleMic(textareaId, btn) {
+      // Stop if already recording
+      if (activeRecognition && activeMicBtn === btn) {
+        activeRecognition.stop();
+        return;
+      }
+      // Stop any other active recognition
+      if (activeRecognition) activeRecognition.stop();
+
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        showToast('Speech recognition not supported - try Chrome or Safari', 'error');
+        return;
+      }
+
+      const textarea = document.getElementById(textareaId);
+      const rec = new SR();
+      rec.continuous     = true;
+      rec.interimResults = false;
+      rec.lang           = 'en-GB';
+
+      rec.onresult = (e) => {
+        let transcript = '';
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          if (e.results[i].isFinal) transcript += e.results[i][0].transcript + ' ';
+        }
+        if (transcript) {
+          textarea.value = (textarea.value ? textarea.value.trim() + ' ' : '') + transcript.trim();
+        }
+      };
+      rec.onerror = (e) => {
+        showToast('Mic error: ' + e.error, 'error');
+      };
+      rec.onend = () => {
+        btn.classList.remove('recording');
+        activeRecognition = null;
+        activeMicBtn      = null;
+      };
+
+      try {
+        rec.start();
+        btn.classList.add('recording');
+        activeRecognition = rec;
+        activeMicBtn      = btn;
+        showToast('Listening... tap the mic again to stop', 'success');
+      } catch (err) {
+        showToast('Could not start microphone', 'error');
+      }
+    }
+
+    // ══════════════════════════════════════════════
+    // ── AI comment enhancement (Claude API) ──
+    // ══════════════════════════════════════════════
+    function getApiKey() {
+      let key = localStorage.getItem('anthropic_api_key');
+      if (!key) {
+        key = prompt(
+          'Enter your Anthropic API key to enable AI comment enhancement.\n\n' +
+          '(Your key is stored locally in this browser only and never shared.)\n\n' +
+          'Get one at: https://console.anthropic.com/settings/keys'
+        );
+        if (key) {
+          key = key.trim();
+          localStorage.setItem('anthropic_api_key', key);
+        }
+      }
+      return key;
+    }
+
+    async function enhanceWithAI(textareaId, sectionLabel, btn) {
+      const textarea = document.getElementById(textareaId);
+      const notes    = textarea.value.trim();
+      if (!notes) {
+        showToast('Please add some notes first', 'error');
+        return;
+      }
+      const key = getApiKey();
+      if (!key) return;
+
+      const memberName = document.getElementById('member-name').value || 'the candidate';
+      const result     = sectionResults[textareaId.replace('comment-', '')] || 'not yet graded';
+
+      btn.classList.add('loading');
+      const originalLabel = btn.querySelector('span').textContent;
+      btn.querySelector('span').textContent = 'Thinking...';
+
+      try {
+        const res = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          headers: {
+            'Content-Type':                             'application/json',
+            'x-api-key':                                key,
+            'anthropic-version':                        '2023-06-01',
+            'anthropic-dangerous-direct-browser-access':'true',
+          },
+          body: JSON.stringify({
+            model:      'claude-haiku-4-5-20251001',
+            max_tokens: 500,
+            messages: [{
+              role: 'user',
+              content:
+                `You are assisting an IASI ski instructor assessor writing formal assessment comments.\n\n` +
+                `Section being assessed: ${sectionLabel}\n` +
+                `Candidate: ${memberName}\n` +
+                `Result for this section: ${result}\n\n` +
+                `The assessor's rough notes are:\n"""${notes}"""\n\n` +
+                `Rewrite these notes as a professional, constructive, and technically accurate ` +
+                `ski instructor assessment comment (2-4 sentences). Use clear, objective language ` +
+                `appropriate for a formal report. If the result is "Fail", include specific ` +
+                `areas for development. If "Pass", acknowledge strengths. ` +
+                `Return ONLY the rewritten comment - no preamble, no quotes, no explanation.`
+            }]
+          })
+        });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error.message || 'API error');
+        const text = data?.content?.[0]?.text?.trim();
+        if (text) {
+          textarea.value = text;
+          showToast('Comment enhanced by AI', 'success');
+        } else {
+          throw new Error('No response from AI');
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('AI enhancement failed: ' + err.message, 'error');
+        // If unauthorized, clear stored key so user is re-prompted next time
+        if (/401|unauthorized|invalid/i.test(err.message)) {
+          localStorage.removeItem('anthropic_api_key');
+        }
+      } finally {
+        btn.classList.remove('loading');
+        btn.querySelector('span').textContent = originalLabel;
+      }
+    }
+
+    function clearApiKey() {
+      localStorage.removeItem('anthropic_api_key');
+      showToast('AI API key cleared', 'success');
+    }
+
     // ── Build assessment section cards ──
     function buildSections() {
       const container = document.getElementById('sections-container');
@@ -384,10 +568,34 @@
             </div>
           </div>
           <div class="p-6">
-            <label class="block text-xs font-heading font-bold uppercase tracking-wide mb-1.5" style="color:#07384e;">Comments</label>
-            <textarea id="comment-${id}" rows="2" placeholder="Optional comments..."
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="block text-xs font-heading font-bold uppercase tracking-wide" style="color:#07384e;">Comments</label>
+              ${commentToolsHTML(`comment-${id}`, label)}
+            </div>
+            <textarea id="comment-${id}" rows="3" placeholder="Optional comments..."
               class="w-full px-4 py-2.5 rounded-xl text-sm resize-none" style="border:1.5px solid #e5e5e5;background:#fafafa;"></textarea>
           </div>
+        </div>`;
+    }
+
+    // ── Mic + AI buttons reusable block ──
+    function commentToolsHTML(textareaId, sectionLabel) {
+      return `
+        <div class="flex items-center gap-2 no-print">
+          <button type="button" class="comment-tool mic-btn" title="Dictate"
+            onclick="toggleMic('${textareaId}', this)">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-14 0m7 7v3m0-3a4 4 0 004-4V7a4 4 0 10-8 0v7a4 4 0 004 4z"/>
+            </svg>
+            <span>Dictate</span>
+          </button>
+          <button type="button" class="comment-tool ai-btn" title="Enhance with AI"
+            onclick="enhanceWithAI('${textareaId}', '${sectionLabel.replace(/'/g, "\\'")}', this)">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.5 6.5L22 12l-6.5 2.5L13 21l-2.5-6.5L4 12l6.5-2.5L13 3z"/>
+            </svg>
+            <span>AI Enhance</span>
+          </button>
         </div>`;
     }
 
@@ -412,7 +620,10 @@
                 <button type="button" class="pf-btn" data-section="skill-${i}" data-value="Fail" onclick="togglePF(this)">Fail</button>
               </div>
             </div>
-            <textarea id="comment-skill-${i}" rows="2" placeholder="Optional comments..."
+            <div class="flex items-center justify-end mb-1.5">
+              ${commentToolsHTML(`comment-skill-${i}`, `Skill ${i}`)}
+            </div>
+            <textarea id="comment-skill-${i}" rows="3" placeholder="Optional comments..."
               class="w-full px-4 py-2.5 rounded-xl text-sm resize-none" style="border:1.5px solid #e5e5e5;background:#fafafa;"></textarea>
           </div>
         `);
